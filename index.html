@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tarun Tatavarthi — Build with heart. Rise with purpose. ❤️🎈</title>
+<meta name="description" content="Senior Android Engineer & AI Builder. 7+ years Android, now building AI agents, MCP tools, and RAG systems. Hyderabad, India."/>
+<meta property="og:title" content="Tarun Tatavarthi ❤️🎈"/>
+<meta property="og:description" content="Build with heart. Rise with purpose."/>
+<meta property="og:url" content="https://tatavarthitarun.github.io"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #07070f;
+    --bg2: #0d0d1a;
+    --bg3: #12121f;
+    --surface: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+    --indigo: #6366f1;
+    --violet: #8b5cf6;
+    --cyan: #06b6d4;
+    --pink: #ec4899;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --dim: #94a3b8;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  .grid-bg {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+  }
+
+  /* ── GLOW ORBS ── */
+  .orb {
+    position: fixed; border-radius: 50%; filter: blur(120px);
+    pointer-events: none; z-index: 0; opacity: 0.15;
+    animation: drift 20s ease-in-out infinite alternate;
+  }
+  .orb-1 { width: 500px; height: 500px; background: var(--indigo); top: -100px; left: -100px; animation-delay: 0s; }
+  .orb-2 { width: 400px; height: 400px; background: var(--violet); bottom: 100px; right: -100px; animation-delay: -7s; }
+  .orb-3 { width: 300px; height: 300px; background: var(--cyan); top: 50%; left: 50%; animation-delay: -14s; }
+
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(40px, 40px) scale(1.1); }
+  }
+
+  /* ── LAYOUT ── */
+  main { position: relative; z-index: 1; }
+  section { padding: 80px 24px; }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 16px 24px;
+    background: rgba(7,7,15,0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .nav-logo {
+    font-family: 'Fira Code', monospace;
+    font-size: 15px; font-weight: 600;
+    background: linear-gradient(135deg, var(--indigo), var(--violet));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a {
+    color: var(--dim); text-decoration: none; font-size: 14px; font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center;
+    padding-top: 80px;
+  }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 6px 16px;
+    font-family: 'Fira Code', monospace; font-size: 13px; color: var(--dim);
+    margin-bottom: 32px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero-eyebrow .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+  h1.hero-name {
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, #fff 30%, var(--indigo) 70%, var(--violet));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .hero-tagline {
+    font-size: clamp(16px, 2.5vw, 22px);
+    color: var(--dim);
+    margin-top: 20px;
+    font-weight: 400;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .hero-tagline span { color: var(--text); font-weight: 500; }
+
+  .hero-subtitle {
+    font-family: 'Fira Code', monospace;
+    font-size: 14px; color: var(--muted);
+    margin-top: 12px;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .hero-cta {
+    display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+    margin-top: 48px;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 28px; border-radius: 12px;
+    font-size: 15px; font-weight: 600; text-decoration: none;
+    transition: all 0.2s; cursor: pointer;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--indigo), var(--violet));
+    color: #fff;
+    box-shadow: 0 4px 24px rgba(99,102,241,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(99,102,241,0.45); }
+  .btn-secondary {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--dim);
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+
+  .scroll-hint {
+    margin-top: 80px;
+    animation: fadeUp 0.6s 0.6s ease both, bounce 2s 1.5s ease-in-out infinite;
+    color: var(--muted); font-size: 13px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .scroll-arrow { font-size: 20px; }
+  @keyframes bounce { 0%,100%{transform:translateY(0);} 50%{transform:translateY(8px);} }
+
+  /* ── ABOUT ── */
+  #about { background: var(--bg2); }
+  .about-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center;
+  }
+  @media (max-width: 768px) {
+    .about-grid { grid-template-columns: 1fr; gap: 40px; }
+    .nav-links { display: none; }
+  }
+
+  .section-label {
+    font-family: 'Fira Code', monospace; font-size: 13px; color: var(--indigo);
+    letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px;
+  }
+  h2.section-title {
+    font-size: clamp(28px, 4vw, 42px); font-weight: 800;
+    letter-spacing: -1px; line-height: 1.15;
+    margin-bottom: 24px;
+  }
+  .gradient-word {
+    background: linear-gradient(135deg, var(--indigo), var(--violet));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .about-text p {
+    color: var(--dim); font-size: 16px; line-height: 1.8; margin-bottom: 16px;
+  }
+  .about-text strong { color: var(--text); }
+
+  .identity-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 32px;
+    font-family: 'Fira Code', monospace; font-size: 13px;
+    line-height: 2;
+  }
+  .code-line { display: flex; gap: 16px; }
+  .code-key { color: var(--indigo); min-width: 110px; }
+  .code-val { color: #a78bfa; }
+  .code-string { color: #34d399; }
+  .code-array { color: #f9a8d4; }
+  .code-comment { color: var(--muted); font-style: italic; }
+
+  /* ── SKILLS ── */
+  .skills-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;
+    margin-top: 48px;
+  }
+  .skill-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px;
+    transition: all 0.25s;
+  }
+  .skill-card:hover {
+    background: rgba(99,102,241,0.06);
+    border-color: rgba(99,102,241,0.3);
+    transform: translateY(-4px);
+  }
+  .skill-icon { font-size: 32px; margin-bottom: 12px; }
+  .skill-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .skill-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip {
+    font-family: 'Fira Code', monospace;
+    font-size: 12px; color: var(--dim);
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    border-radius: 6px; padding: 3px 10px;
+  }
+
+  /* ── PROJECTS ── */
+  #projects { background: var(--bg2); }
+  .projects-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px;
+    margin-top: 48px;
+  }
+  .project-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px;
+    transition: all 0.3s;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .project-card::before {
+    content: '';
+    position: absolute; inset: 0; z-index: 0;
+    background: linear-gradient(135deg, rgba(99,102,241,0.06), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .project-card:hover {
+    border-color: rgba(99,102,241,0.4);
+    transform: translateY(-6px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  }
+  .project-card:hover::before { opacity: 1; }
+  .project-card > * { position: relative; z-index: 1; }
+
+  .project-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 16px;
+  }
+  .project-emoji { font-size: 28px; }
+  .project-links { display: flex; gap: 8px; }
+  .project-link {
+    color: var(--muted); text-decoration: none; font-size: 13px;
+    padding: 4px 10px; border-radius: 6px;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .project-link:hover { color: var(--text); background: rgba(255,255,255,0.1); }
+
+  .project-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .project-desc { color: var(--dim); font-size: 14px; line-height: 1.7; margin-bottom: 16px; flex: 1; }
+  .project-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-family: 'Fira Code', monospace;
+    font-size: 11px; color: var(--indigo);
+    background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2);
+    border-radius: 6px; padding: 2px 8px;
+  }
+  .featured-badge {
+    font-size: 11px; font-weight: 600; letter-spacing: 1px;
+    color: #f9a8d4; background: rgba(236,72,153,0.1); border: 1px solid rgba(236,72,153,0.2);
+    border-radius: 999px; padding: 3px 10px;
+  }
+
+  /* ── JOURNEY ── */
+  .journey-line {
+    display: flex; flex-direction: column; gap: 0;
+    margin-top: 48px; position: relative;
+    padding-left: 32px;
+  }
+  .journey-line::before {
+    content: '';
+    position: absolute; left: 7px; top: 8px; bottom: 8px;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--indigo), var(--violet), transparent);
+  }
+  .journey-item {
+    position: relative; padding-bottom: 36px;
+  }
+  .journey-item::before {
+    content: '';
+    position: absolute; left: -28px; top: 6px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--indigo); border: 2px solid var(--bg);
+    box-shadow: 0 0 12px rgba(99,102,241,0.6);
+  }
+  .journey-year {
+    font-family: 'Fira Code', monospace; font-size: 12px; color: var(--indigo);
+    margin-bottom: 4px;
+  }
+  .journey-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .journey-desc { color: var(--dim); font-size: 14px; line-height: 1.6; }
+
+  /* ── CONTACT ── */
+  #contact { text-align: center; }
+  .contact-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: 56px 40px;
+    max-width: 600px; margin: 48px auto 0;
+    position: relative; overflow: hidden;
+  }
+  .contact-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(139,92,246,0.04), transparent);
+    pointer-events: none;
+  }
+  .contact-card > * { position: relative; z-index: 1; }
+  .contact-emoji { font-size: 48px; margin-bottom: 16px; }
+  .contact-title { font-size: 24px; font-weight: 800; margin-bottom: 12px; }
+  .contact-sub { color: var(--dim); font-size: 16px; margin-bottom: 32px; }
+  .contact-links { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .contact-link {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border-radius: 12px;
+    font-size: 14px; font-weight: 600; text-decoration: none;
+    border: 1px solid var(--border); color: var(--dim);
+    background: var(--surface); transition: all 0.2s;
+  }
+  .contact-link:hover { color: var(--text); border-color: rgba(99,102,241,0.4); background: rgba(99,102,241,0.08); }
+  .contact-link svg { width: 18px; height: 18px; }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 32px 24px; text-align: center;
+    border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 13px;
+    position: relative; z-index: 1;
+  }
+  footer span { color: var(--dim); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .reveal {
+    opacity: 0; transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--indigo); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">tatavarthitarun.github.io</div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#journey">Journey</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-eyebrow">
+      <span class="dot"></span>
+      Open to AI Engineering roles · Hyderabad, India
+    </div>
+    <h1 class="hero-name">Tarun<br/>Tatavarthi</h1>
+    <p class="hero-tagline">
+      <span>Senior Android Engineer</span> · building toward <span>AI Engineering</span>
+    </p>
+    <p class="hero-subtitle">// 7+ years Android · AI agents · MCP · RAG · ❤️🎈</p>
+    <div class="hero-cta">
+      <a href="#projects" class="btn btn-primary">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+        See My Work
+      </a>
+      <a href="https://github.com/tatavarthitarun" target="_blank" class="btn btn-secondary">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+        GitHub
+      </a>
+    </div>
+    <div class="scroll-hint">
+      <span>scroll to explore</span>
+      <span class="scroll-arrow">↓</span>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <div class="about-grid">
+      <div class="about-text reveal">
+        <div class="section-label">// about me</div>
+        <h2 class="section-title">Builder first.<br/><span class="gradient-word">Engineer second.</span></h2>
+        <p>I'm Tarun — a <strong>Senior Android Engineer</strong> with 7+ years of shipping real apps to real people. Currently at Infor in Hyderabad, where I've conducted 50+ engineering interviews and built deep expertise in Kotlin and Jetpack Compose.</p>
+        <p>In 2026 I crossed into <strong>AI Engineering</strong> — building a custom ReAct agent from scratch, shipping to production, learning the stuff that actually matters: evals, observability, failure handling. Not just the agent. The whole system.</p>
+        <p>My north star? <strong>Build with heart. Rise with purpose. ❤️🎈</strong> — every project starts with genuine care about the people who'll use it.</p>
+      </div>
+      <div class="identity-card reveal">
+        <div class="code-line"><span class="code-key">name</span><span class="code-val">= </span><span class="code-string">"Tarun Tatavarthi"</span></div>
+        <div class="code-line"><span class="code-key">location</span><span class="code-val">= </span><span class="code-string">"Hyderabad 🇮🇳"</span></div>
+        <div class="code-line"><span class="code-key">role</span><span class="code-val">= </span><span class="code-string">"Android → AI Eng"</span></div>
+        <br/>
+        <div class="code-line"><span class="code-key">android</span><span class="code-val">= </span><span class="code-array">7  # years</span></div>
+        <div class="code-line"><span class="code-key">ai_agents</span><span class="code-val">= </span><span class="code-array">True  # shipped</span></div>
+        <div class="code-line"><span class="code-key">mcp_tools</span><span class="code-val">= </span><span class="code-array">True  # built</span></div>
+        <br/>
+        <div class="code-line"><span class="code-key">identity</span><span class="code-val">= </span><span class="code-string">"❤️🎈"</span></div>
+        <div class="code-comment"># Build with heart. Rise with purpose.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">// what I work with</div>
+      <h2 class="section-title">Skills &amp; <span class="gradient-word">Stack</span></h2>
+    </div>
+    <div class="skills-grid">
+      <div class="skill-card reveal">
+        <div class="skill-icon">📱</div>
+        <div class="skill-title">Android Engineering</div>
+        <p style="color:var(--dim);font-size:14px;margin-bottom:8px;">7+ years, production-grade apps, 1k+ installs shipped</p>
+        <div class="skill-chips">
+          <span class="chip">Kotlin</span>
+          <span class="chip">Jetpack Compose</span>
+          <span class="chip">MVVM</span>
+          <span class="chip">Coroutines</span>
+          <span class="chip">Room</span>
+          <span class="chip">WorkManager</span>
+        </div>
+      </div>
+      <div class="skill-card reveal">
+        <div class="skill-icon">🤖</div>
+        <div class="skill-title">AI / Agent Engineering</div>
+        <p style="color:var(--dim);font-size:14px;margin-bottom:8px;">Custom ReAct agents, tool use, MCP servers, RAG</p>
+        <div class="skill-chips">
+          <span class="chip">Python</span>
+          <span class="chip">FastAPI</span>
+          <span class="chip">Gemini API</span>
+          <span class="chip">ReAct</span>
+          <span class="chip">MCP</span>
+          <span class="chip">RAG</span>
+        </div>
+      </div>
+      <div class="skill-card reveal">
+        <div class="skill-icon">☁️</div>
+        <div class="skill-title">Cloud &amp; Backend</div>
+        <p style="color:var(--dim);font-size:14px;margin-bottom:8px;">Firebase, Cloud Run, GCP — from dev to deployed</p>
+        <div class="skill-chips">
+          <span class="chip">Firebase</span>
+          <span class="chip">Cloud Run</span>
+          <span class="chip">GCP</span>
+          <span class="chip">Firestore</span>
+          <span class="chip">Docker</span>
+        </div>
+      </div>
+      <div class="skill-card reveal">
+        <div class="skill-icon">🧪</div>
+        <div class="skill-title">Testing &amp; Quality</div>
+        <p style="color:var(--dim);font-size:14px;margin-bottom:8px;">AI-generated UI tests, Espresso, Compose testing</p>
+        <div class="skill-chips">
+          <span class="chip">Espresso</span>
+          <span class="chip">Compose Tests</span>
+          <span class="chip">JUnit</span>
+          <span class="chip">RAGAS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">// things I've shipped</div>
+      <h2 class="section-title">Projects that <span class="gradient-word">actually exist</span></h2>
+      <p style="color:var(--dim);font-size:16px;margin-top:8px;">Real apps. Real users. Built because they needed to exist.</p>
+    </div>
+    <div class="projects-grid">
+
+      <div class="project-card reveal">
+        <div class="project-header">
+          <span class="project-emoji">💸</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="featured-badge">FEATURED</span>
+            <a href="https://moneymind-13569.web.app" target="_blank" class="project-link">↗ Live</a>
+          </div>
+        </div>
+        <div class="project-title">MoneyMind</div>
+        <div class="project-desc">Full-stack AI money agent built in a single day. Custom ReAct loop with 10 tools — zero LangChain. FastAPI + Gemini 2.5 Flash + React PWA deployed on Cloud Run. First AI project shipped to production.</div>
+        <div class="project-tags">
+          <span class="tag">Python</span><span class="tag">FastAPI</span><span class="tag">Gemini</span><span class="tag">ReAct</span><span class="tag">Firebase</span><span class="tag">Cloud Run</span>
+        </div>
+      </div>
+
+      <div class="project-card reveal">
+        <div class="project-header">
+          <span class="project-emoji">🧪</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="featured-badge">FEATURED</span>
+            <a href="https://github.com/tatavarthitarun/claude-skills" target="_blank" class="project-link">↗ GitHub</a>
+          </div>
+        </div>
+        <div class="project-title">Android UI Test Agent</div>
+        <div class="project-desc">An AI agent that drives a live Android device — screenshot + accessibility-tree reason-act loop — grounds itself in source code, then writes and self-verifies Compose/Espresso + JUnit tests. 11 UI + 5 unit tests, ~70% coverage on first run.</div>
+        <div class="project-tags">
+          <span class="tag">Claude</span><span class="tag">Android</span><span class="tag">Kotlin</span><span class="tag">Espresso</span><span class="tag">AI Agent</span>
+        </div>
+      </div>
+
+      <div class="project-card reveal">
+        <div class="project-header">
+          <span class="project-emoji">🚶</span>
+          <a href="https://github.com/tatavarthitarun/IWT" target="_blank" class="project-link">↗ GitHub</a>
+        </div>
+        <div class="project-title">IWT — Interval Walking</div>
+        <div class="project-desc">Android app for the Japanese Interval Walking Technique. ~1,000 installs, ~150 monthly active users, still growing with zero marketing. A small app built for real people.</div>
+        <div class="project-tags">
+          <span class="tag">Kotlin</span><span class="tag">Compose</span><span class="tag">Android</span>
+        </div>
+      </div>
+
+      <div class="project-card reveal">
+        <div class="project-header">
+          <span class="project-emoji">🏃</span>
+          <a href="https://github.com/tatavarthitarun/Run30" target="_blank" class="project-link">↗ GitHub</a>
+        </div>
+        <div class="project-title">Run30</div>
+        <div class="project-desc">30-day running tracker with AI-powered workout verification via Gemini Vision. Captures your running screenshot, verifies it's legit, tracks your streak. Old notebook journal aesthetic.</div>
+        <div class="project-tags">
+          <span class="tag">Kotlin</span><span class="tag">Gemini Vision</span><span class="tag">Firebase</span><span class="tag">Compose</span>
+        </div>
+      </div>
+
+      <div class="project-card reveal">
+        <div class="project-header">
+          <span class="project-emoji">📺</span>
+          <a href="https://github.com/tatavarthitarun/tv-curfew" target="_blank" class="project-link">↗ GitHub</a>
+        </div>
+        <div class="project-title">tv-curfew ❤️🎈</div>
+        <div class="project-desc">Android TV app that enforces a nightly standby curfew (9 PM – 10 AM). No root needed. Pure WindowManager overlay magic. Built for the family.</div>
+        <div class="project-tags">
+          <span class="tag">Kotlin</span><span class="tag">Android TV</span><span class="tag">WindowManager</span>
+        </div>
+      </div>
+
+      <div class="project-card reveal">
+        <div class="project-header">
+          <span class="project-emoji">🔌</span>
+          <a href="https://github.com/tatavarthitarun/nowsecure-mcp-server" target="_blank" class="project-link">↗ GitHub</a>
+        </div>
+        <div class="project-title">NowSecure MCP Server</div>
+        <div class="project-desc">MCP server for the NowSecure Platform — pulls mobile app security findings and generates clean PDF reports, bypassing a broken UI renderer. A tool born from frustration.</div>
+        <div class="project-tags">
+          <span class="tag">JavaScript</span><span class="tag">MCP</span><span class="tag">Security</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- JOURNEY -->
+<section id="journey">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">// how I got here</div>
+      <h2 class="section-title">The <span class="gradient-word">journey</span></h2>
+    </div>
+    <div class="journey-line">
+      <div class="journey-item reveal">
+        <div class="journey-year">2015 – 2018</div>
+        <div class="journey-title">Batch Topper · Builder · Teacher</div>
+        <div class="journey-desc">BCA at BVC — from average student to batch topper. Won Class Rep elections 3 years in a row. Built a class website (ranked ~30k on Alexa), published 3 research papers, taught Android to 100+ students, founded a CS club. Earned "TechnoMent" — a title created specifically for me, now given annually to the student who teaches others.</div>
+      </div>
+      <div class="journey-item reveal">
+        <div class="journey-year">2018 – 2021</div>
+        <div class="journey-title">First job · Startup · Lessons learned</div>
+        <div class="journey-desc">Android developer at Makers Hive for ~3.5 years. Built real products, learned what toxic work environments cost. Left in early 2021. That same year brought personal loss — and ~8 months away from work, which turned out to be necessary.</div>
+      </div>
+      <div class="journey-item reveal">
+        <div class="journey-year">2022 – Now</div>
+        <div class="journey-title">Senior Android Engineer @ Infor</div>
+        <div class="journey-desc">Joined Infor as an Android Developer, grew to Senior. Conducted 50+ interviews. Strong in Kotlin, Compose, architecture. Built several internal features and shaped team culture around quality.</div>
+      </div>
+      <div class="journey-item reveal">
+        <div class="journey-year">2026</div>
+        <div class="journey-title">Crossing into AI Engineering ✨</div>
+        <div class="journey-desc">Shipped MoneyMind — a full production AI agent — in a single day. Built an AI agent that writes Android UI tests by driving a live device. Studying RAG, evals, LangGraph, hybrid search, observability. The senior signal isn't the agent. It's the 80% that keeps it running in production.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">// let's connect</div>
+      <h2 class="section-title">Say <span class="gradient-word">hello</span></h2>
+    </div>
+    <div class="contact-card reveal">
+      <div class="contact-emoji">❤️🎈</div>
+      <div class="contact-title">Open to AI Engineering roles</div>
+      <div class="contact-sub">Building toward my next chapter. If you're working on something with AI agents, RAG, or need someone who bridges Android + AI — let's talk.</div>
+      <div class="contact-links">
+        <a href="mailto:tatavarthitarun@gmail.com" class="contact-link">
+          <svg fill="currentColor" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+          Email
+        </a>
+        <a href="https://github.com/tatavarthitarun" target="_blank" class="contact-link">
+          <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+          GitHub
+        </a>
+        <a href="https://moneymind-13569.web.app" target="_blank" class="contact-link">
+          <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
+          MoneyMind
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Built with <span>❤️🎈</span> by Tarun Tatavarthi · <span>Build with heart. Rise with purpose.</span></p>
+</footer>
+
+<script>
+  // Intersection Observer for reveal animations
+  const observer = new IntersectionObserver(
+    (entries) => entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }),
+    { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+  );
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Stagger reveal children
+  document.querySelectorAll('.skills-grid, .projects-grid').forEach(grid => {
+    grid.querySelectorAll('.reveal').forEach((card, i) => {
+      card.style.transitionDelay = `${i * 80}ms`;
+    });
+  });
+</script>
+</body>
+</html>
