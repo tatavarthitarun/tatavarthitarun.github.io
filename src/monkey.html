@@ -1,0 +1,1435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claude Meter monkey</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; -webkit-user-select: none; user-select: none; cursor: default; }
+  #sprite { position: fixed; left: 0; top: 0; display: none; will-change: transform; }
+  .bubble {
+    position: fixed; left: 0; top: 0; max-width: 230px;
+    font: 600 12px/1.25 ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif;
+    color: #3A2212; background: #FFFDF8; border: 1.5px solid #3F2413; border-radius: 12px;
+    padding: 5px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .28);
+    opacity: 0; will-change: transform, opacity; pointer-events: none;
+    transition: opacity .16s;
+  }
+  .bubble.show { opacity: 1; }
+  .bubble b { font-weight: 800; }
+  /* One banana per session, hanging under the card. */
+  #bunch { position: fixed; left: 0; top: 0; display: none; }
+  .nana { position: absolute; top: 0; width: 20px; height: 36px; transform-origin: 10px 0; }
+  .nana svg { display: block; overflow: visible; }
+  .nana.waiting { animation: wig .45s ease-in-out infinite alternate; }
+  @keyframes wig { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+  /* Plain-browser preview only: a stand-in for the meter card. */
+  #fakecard { position: fixed; background: #1F3BFF; border-radius: 14px; display: none; }
+  #strip { display: none; background: #8FA3B8; }
+</style>
+</head>
+<body>
+<div id="fakecard"></div>
+<div id="bunch"></div>
+<canvas id="sprite"></canvas>
+<div id="bubble" class="bubble"></div>
+<div id="tip" class="bubble"></div>
+<canvas id="strip"></canvas>
+
+<script>
+(function () {
+  'use strict';
+
+  /* The monkey lives in its own see-through window laid over the meter. These numbers must match
+     main.swift: the window is the full-size card plus a margin on every side for the monkey to use. */
+  var MT = 72, MR = 24, ML = 72, MB = 96;
+  var CARD = { compact: { w: 300, h: 150 }, full: { w: 360, h: 720 } };
+  var W = CARD.full.w + ML + MR, H = CARD.full.h + MT + MB;
+
+  var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.monkey;
+
+  /* ---------- the animals: one skeleton, four coats ---------- */
+  var SKINS = {
+    monkey: { fur: '#A0622F', furD: '#84491F', limb: '#A0622F', limbD: '#84491F', skin: '#F7D3A8', skinD: '#E6B68A',
+              out: '#3F2413', paw: '#F7D3A8', belly: '#F7D3A8', nose: '#7A4A2A', tail: 11, tailW: 3.8, curl: 1, pace: 1 },
+    cat:    { fur: '#F0A04B', furD: '#D58630', limb: '#F0A04B', limbD: '#D58630', skin: '#FFF3E0', skinD: '#F6B6A6',
+              out: '#4A2A12', paw: '#FFF8EE', belly: '#FFF3E0', nose: '#F28C8C', tail: 10, tailW: 4.8, curl: 0.5, pace: 1.1 },
+    sloth:  { fur: '#9C8468', furD: '#7F6A52', limb: '#9C8468', limbD: '#7F6A52', skin: '#EBDDC6', skinD: '#5C4433',
+              out: '#3A2A1C', paw: '#5C4433', belly: '#B7A186', nose: '#3A2A1C', tail: 0, tailW: 0, curl: 1, pace: 0.6 },
+    panda:  { fur: '#FBFBF8', furD: '#E6E6E0', limb: '#2B2B2B', limbD: '#1B1B1B', skin: '#FBFBF8', skinD: '#2B2B2B',
+              out: '#1A1A1A', paw: '#2B2B2B', belly: null, nose: '#1A1A1A', tail: 0, tailW: 0, curl: 1, pace: 0.9 }
+  };
+  var skin = SKINS.monkey, skinName = 'monkey';
+  var FUR, FUR_D, LIMB, LIMB_D, SKIN, SKIN_D, OUT, PAW;
+  function setSkin(name) {
+    skinName = SKINS[name] ? name : 'monkey';
+    skin = SKINS[skinName];
+    FUR = skin.fur; FUR_D = skin.furD; LIMB = skin.limb; LIMB_D = skin.limbD;
+    SKIN = skin.skin; SKIN_D = skin.skinD; OUT = skin.out; PAW = skin.paw;
+    tail = [];
+  }
+  var prefs = { enabled: true, skin: 'monkey', size: 1, speed: 1, idle: false, muteUntil: 0 };
+  var K = 1;                                   // drawing size
+
+  var ARM1 = 11, ARM2 = 11, LEG1 = 9, LEG2 = 9;
+  var STEP = 1 / 120;
+
+  /* ---------- small maths ---------- */
+  function V(x, y) { return { x: x, y: y }; }
+  function add(a, b) { return { x: a.x + b.x, y: a.y + b.y }; }
+  function sub(a, b) { return { x: a.x - b.x, y: a.y - b.y }; }
+  function mul(a, k) { return { x: a.x * k, y: a.y * k }; }
+  function mix(a, b, u) { return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }; }
+  function len(a) { return Math.sqrt(a.x * a.x + a.y * a.y); }
+  function dist(a, b) { return len(sub(a, b)); }
+  function lerp(a, b, u) { return a + (b - a) * u; }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function frac(x) { return ((x % 1) + 1) % 1; }
+  function smooth(u) { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }
+  function easeOut(u) { u = clamp(u, 0, 1); return 1 - Math.pow(1 - u, 3); }
+  function easeIn(u) { u = clamp(u, 0, 1); return u * u * u; }
+  function easeBack(u) { u = clamp(u, 0, 1); var c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); }
+  function follow(rate, dt) { return 1 - Math.exp(-rate * dt); }
+  function angDiff(a, b) { var d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; }
+
+  /* Repeatable randomness, so a preview film strip always shows the same performance. */
+  var seed = 12345;
+  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+  function rand(a, b) { return a + (b - a) * rnd(); }
+
+  /* ---------- where the card is ---------- */
+  var card = { w: CARD.compact.w, h: CARD.compact.h };
+  var cardFrom = null, cardTo = null, cardT = 1;
+  var mode = 'compact';
+  var rooms = { top: 400, left: 400, bottom: 400, right: 400 };
+  var insetTop = 0;
+
+  /* The line the monkey actually uses. Normally the card's own edge; pulled inwards when the screen
+     edge leaves no room outside the card (the meter usually sits right under the menu bar). */
+  function track() {
+    var right = W - MR, top = MT, left = right - card.w, bottom = top + card.h;
+    return {
+      left: left + Math.max(0, 30 * K - rooms.left),
+      right: right,
+      top: top + insetTop,
+      bottom: bottom - Math.max(0, 88 * K - rooms.bottom)
+    };
+  }
+
+  /* Walking line: along the top edge from the right corner (s = 0) to the left corner, round it,
+     then down the left side. Returns a point plus the outward and along-the-line directions. */
+  var R = 12;
+  function topLen(T) { return (T.right - T.left) - 2 * R; }
+  function leftLen(T) { return (T.bottom - T.top) - 2 * R; }
+  function pathAt(s, T) {
+    var Lt = topLen(T), La = Math.PI * R / 2;
+    if (s <= Lt) return { x: T.right - R - s, y: T.top, nx: 0, ny: -1, tx: -1, ty: 0 };
+    if (s < Lt + La) {
+      var a = (s - Lt) / R, nx = -Math.sin(a), ny = -Math.cos(a);
+      return { x: T.left + R + nx * R, y: T.top + R + ny * R, nx: nx, ny: ny, tx: -Math.cos(a), ty: Math.sin(a) };
+    }
+    return { x: T.left, y: T.top + R + (s - Lt - La), nx: -1, ny: 0, tx: 0, ty: 1 };
+  }
+
+  /* ---------- a pose: everything needed to draw one frame ---------- */
+  var VEC = ['hip', 'sh', 'head', 'belly', 'anchor'];
+  var NUM = ['turn', 'tilt', 'lookx', 'looky', 'mouth', 'happy', 'spread', 'front', 'tailCurl', 'worry', 'sleepy', 'dizzy'];
+  function mk() {
+    return {
+      hip: V(0, 0), sh: V(0, 0), head: V(0, 0), belly: V(0, 0), anchor: V(0, 0),
+      hand: [V(0, 0), V(0, 0)], foot: [V(0, 0), V(0, 0)],
+      eb: [V(0, 1), V(0, 1)], kb: [V(0, 1), V(0, 1)],
+      open: [0, 0],
+      turn: 0, tilt: 0, lookx: 0, looky: 0, mouth: 0, happy: 0, spread: 0, front: 0, worry: 0, sleepy: 0, dizzy: 0,
+      tailA: -Math.PI / 2, tailCurl: 3,
+      clipAbove: null, clipBelow: null, spin: 0, fx: null
+    };
+  }
+  function mixPose(a, b, u) {
+    var p = mk(), i;
+    for (i = 0; i < VEC.length; i++) p[VEC[i]] = mix(a[VEC[i]], b[VEC[i]], u);
+    for (i = 0; i < NUM.length; i++) p[NUM[i]] = lerp(a[NUM[i]], b[NUM[i]], u);
+    for (i = 0; i < 2; i++) {
+      p.hand[i] = mix(a.hand[i], b.hand[i], u);
+      p.foot[i] = mix(a.foot[i], b.foot[i], u);
+      p.eb[i] = mix(a.eb[i], b.eb[i], u);
+      p.kb[i] = mix(a.kb[i], b.kb[i], u);
+      p.open[i] = lerp(a.open[i], b.open[i], u);
+    }
+    p.tailA = a.tailA + angDiff(a.tailA, b.tailA) * u;
+    p.clipAbove = b.clipAbove; p.clipBelow = b.clipBelow; p.spin = b.spin; p.fx = u > 0.5 ? b.fx : null;
+    return p;
+  }
+  function shiftPose(p, dx, dy) {
+    var d = V(dx, dy), i;
+    p.hip = add(p.hip, d); p.sh = add(p.sh, d); p.head = add(p.head, d);
+    for (i = 0; i < 2; i++) { p.hand[i] = add(p.hand[i], d); p.foot[i] = add(p.foot[i], d); }
+    return p;
+  }
+
+  /* ---------- the poses ---------- */
+
+  /* On all fours along the walking line. phi is the gait clock: it moves with the ground covered, so
+     a planted hand or foot stays exactly where it was put down (no sliding). */
+  var GAIT = [0, 0.5, 0.5, 0];   // near hand, far hand, near foot, far foot
+  function walkPose(T, s, f, phi, run) {
+    var p = mk();
+    var A = pathAt(s + f * 7.5, T), B = pathAt(s - f * 7.5, T), C = pathAt(s, T);
+    var D = run ? 36 : 26, amp = run ? 1.7 : 0.9;
+    var bob = Math.sin(phi * 4 * Math.PI) * amp;
+    var fx = A.tx * f, fy = A.ty * f;
+    p.anchor = V(C.x, C.y);
+    p.sh = V(A.x + A.nx * (14.5 + bob), A.y + A.ny * (14.5 + bob));
+    p.hip = V(B.x + B.nx * (13 - bob * 0.6), B.y + B.ny * (13 - bob * 0.6));
+    p.head = V(p.sh.x + fx * 7.5 + A.nx * (6.5 + bob * 0.4), p.sh.y + fy * 7.5 + A.ny * (6.5 + bob * 0.4));
+    for (var i = 0; i < 4; i++) {
+      var q = frac(phi + GAIT[i]), off, lift = 0;
+      if (q < 0.6) off = (0.3 - q) * D;
+      else { var u = (q - 0.6) / 0.4; off = (-0.3 + 0.6 * smooth(u)) * D; lift = Math.sin(Math.PI * u) * (run ? 6 : 4); }
+      var base = i < 2 ? 9.5 : -9;
+      var P = pathAt(s + f * (base + off), T);
+      var pos = V(P.x + P.nx * (1.6 + lift), P.y + P.ny * (1.6 + lift));
+      if (i < 2) p.hand[i] = pos; else p.foot[i - 2] = pos;
+    }
+    p.eb[0] = p.eb[1] = V(-fx + C.nx * 0.3, -fy + C.ny * 0.3);        // elbows point back
+    p.kb[0] = p.kb[1] = V(fx + C.nx * 0.5, fy + C.ny * 0.5);          // knees point forward
+    p.turn = clamp(C.tx * f * 0.8 - C.nx * 0.7, -0.85, 0.85);
+    p.lookx = p.turn * 0.7; p.looky = 0.1;
+    p.belly = V(-C.nx * 2.6, -C.ny * 2.6);
+    var td = V(-B.tx * f * 0.85 + B.nx * 0.5, -B.ty * f * 0.85 + B.ny * 0.5);
+    p.tailA = Math.atan2(td.y, td.x);
+    p.tailCurl = 3.4 * ((td.x * fy - td.y * fx) >= 0 ? 1 : -1);       // tip curls over the back
+    p.mouth = run ? 0.6 : 0;
+    return p;
+  }
+
+  /* Sitting on the top edge. Variants: idle, scratch, viewer (looks out at you), sleep (long job),
+     dazed (the session hit an error), eat (idle visit with a banana). */
+  function sitPose(T, s, f, t, variant) {
+    var p = mk();
+    var C = pathAt(s, T), n = V(C.nx, C.ny), fw = V(C.tx * f, C.ty * f);
+    var asleep = variant === 'sleep';
+    var breathe = asleep ? Math.sin(t * 1.3) * 1.1 : Math.sin(t * 2.2) * 0.5;
+    p.anchor = V(C.x, C.y);
+    p.hip = add(V(C.x, C.y), mul(n, 8.5));
+    p.sh = add(add(p.hip, mul(n, 14 + breathe)), mul(fw, 2.5));
+    p.head = add(add(p.sh, mul(n, 8.5)), mul(fw, 2));
+    var F0 = pathAt(s + f * 10, T), F1 = pathAt(s + f * 6.5, T);
+    p.foot[0] = V(F0.x + F0.nx * 1.6, F0.y + F0.ny * 1.6);
+    p.foot[1] = V(F1.x + F1.nx * 1.6, F1.y + F1.ny * 1.6);
+    p.kb[0] = p.kb[1] = add(mul(fw, 0.6), n);
+    p.hand[0] = add(add(p.hip, mul(fw, 8)), mul(n, 6.5));
+    p.hand[1] = add(add(p.hip, mul(fw, 6)), mul(n, 6));
+    p.eb[0] = p.eb[1] = add(mul(fw, -0.5), mul(n, -1));
+    var look = Math.sin(t * 0.9) * 0.55, side = fw.x >= 0 ? 1 : -1;
+    if (variant === 'scratch') {
+      p.hand[0] = add(add(p.head, mul(n, 9)), mul(fw, 1 + Math.sin(t * 15) * 2));
+      p.eb[0] = add(mul(fw, 1), mul(n, 0.2));
+      p.tilt = 0.12 * side;
+      look = 0;
+    } else if (variant === 'viewer') {
+      look = -fw.x * 0.55;                                            // turns to look out of the screen
+      p.mouth = 0.1;
+    } else if (asleep) {
+      p.head = add(add(p.sh, mul(n, 6.2 + breathe * 0.3)), mul(fw, 5.5));   // chin drops onto the chest
+      p.tilt = 0.3 * side;
+      p.sleepy = 1; look = 0;
+      p.fx = { zzz: true };
+    } else if (variant === 'dazed') {
+      look = -fw.x * 0.55;
+      p.tilt = 0.2 * Math.sin(t * 3.1);
+      p.head = add(p.head, mul(fw, Math.sin(t * 3.1) * 1.5));
+      p.dizzy = 1; p.mouth = 0.45;
+      p.hand[0] = add(add(p.hip, mul(fw, 10)), mul(n, -6));
+      p.hand[1] = add(add(p.hip, mul(fw, -9)), mul(n, -6));
+      p.fx = { stars: true };
+    } else if (variant === 'eat') {
+      var u = 0.5 + 0.5 * Math.sin(t * 1.5);                          // banana travels between lap and mouth
+      var lap = add(add(p.hip, mul(fw, 9)), mul(n, 7)), bite = add(add(p.head, mul(fw, 5.5)), mul(n, -6.5));
+      p.hand[0] = mix(lap, bite, smooth(u));
+      p.eb[0] = add(mul(fw, 0.9), mul(n, -0.6));
+      look = -fw.x * 0.3;
+      p.mouth = u > 0.8 ? 0.75 : u < 0.45 ? 0.42 + 0.4 * Math.abs(Math.sin(t * 9)) : 0;
+      p.happy = u < 0.3 ? 1 : 0;
+      p.fx = { banana: true };
+    }
+    p.turn = clamp(fw.x * 0.55 + look, -0.85, 0.85);
+    p.lookx = p.turn * 0.6;
+    p.belly = mul(fw, 2.6);
+    var td = add(mul(fw, -0.9), mul(n, 0.35));
+    p.tailA = Math.atan2(td.y, td.x);
+    p.tailCurl = 3.6 * ((td.x * fw.y - td.y * fw.x) >= 0 ? 1 : -1);
+    return p;
+  }
+
+  /* Standing on the top edge, facing out of the screen.
+     alert: hops and waves both arms (Claude is waiting on you)   cheer: waves one arm (you saw it finish)
+     sign: holds up a warning board (context or limit nearly full)  stretch: waking up after a long job
+     flip: a backflip, for a long job that finally finished. */
+  function standPose(T, s, t, kind, extra) {
+    var p = mk();
+    var C = pathAt(s, T);
+    var h = 0, w = t * 2 * Math.PI * 2.6, squash = 0, u;
+    if (kind === 'alert') { var tt = t % 2.3; if (tt < 1.38) h = 8 * Math.abs(Math.sin(Math.PI * tt / 0.46)); }
+    if (kind === 'flip') {
+      if (t < 0.22) squash = 5 * Math.sin(Math.PI * t / 0.44);
+      else if (t < 1.02) { u = (t - 0.22) / 0.8; h = 34 * Math.sin(Math.PI * u); p.spin = -2 * Math.PI * smooth(u); }
+      else squash = 3.5 * Math.max(0, 1 - (t - 1.02) / 0.2);
+    } else squash = Math.max(0, 1.6 - h) * 0.8;
+    var base = V(C.x, C.y - h);
+    p.anchor = V(C.x, C.y);
+    p.foot[0] = V(base.x + 4.5, base.y - 1.6);
+    p.foot[1] = V(base.x - 4.5, base.y - 1.6);
+    p.hip = V(base.x, base.y - 12.5 + squash);
+    p.sh = V(p.hip.x, p.hip.y - 14.5 + squash * 0.4);
+    p.head = V(p.sh.x, p.sh.y - 9);
+    p.kb[0] = V(1, 0.1); p.kb[1] = V(-1, 0.1);
+    p.eb[0] = V(1, 0.4); p.eb[1] = V(-1, 0.4);
+    p.tilt = 0.08 * Math.sin(w * 0.5);
+    if (kind === 'alert') {
+      p.hand[0] = V(p.sh.x + 14.5 + 3.5 * Math.sin(w), p.sh.y - 14 - 2 * Math.cos(2 * w));
+      p.hand[1] = V(p.sh.x - 14.5 - 3.5 * Math.sin(w), p.sh.y - 14 - 2 * Math.cos(2 * w));
+      p.open[0] = p.open[1] = 1;
+      p.mouth = 0.9;
+    } else if (kind === 'sign') {
+      var sway = Math.sin(t * 2.4);
+      p.hand[0] = V(p.sh.x + 10 + sway * 1.2, p.sh.y - 12.5);
+      p.hand[1] = V(p.hip.x - 7.5, p.hip.y - 1);
+      p.eb[0] = V(1, 0.9);
+      p.tilt = 0.06 * sway;
+      p.worry = 1; p.mouth = 0.45;
+      p.fx = { sign: extra || { text: '!', hot: true }, lean: sway * 0.05 };
+    } else if (kind === 'stretch') {
+      u = smooth(Math.min(1, t / 0.45)) * (1 - smooth((t - 0.8) / 0.3));
+      p.hand[0] = V(p.sh.x + 6 + 8 * u, p.sh.y + 8 - 26 * u);
+      p.hand[1] = V(p.sh.x - 6 - 8 * u, p.sh.y + 8 - 26 * u);
+      p.open[0] = p.open[1] = u;
+      p.mouth = 0.2 + 0.8 * u; p.sleepy = t < 0.75 ? 1 : 0;
+      p.tilt = 0.1 * u;
+    } else if (kind === 'flip') {
+      var air = t >= 0.22 && t < 1.02;
+      if (air) {                                                      // tucked into a ball
+        p.hand[0] = V(p.hip.x + 7, p.hip.y + 3); p.hand[1] = V(p.hip.x - 7, p.hip.y + 3);
+        p.foot[0] = V(p.hip.x + 5, p.hip.y + 8); p.foot[1] = V(p.hip.x - 5, p.hip.y + 8);
+        p.mouth = 0.8;
+      } else if (t >= 1.02) {                                         // landed: ta-da
+        p.hand[0] = V(p.sh.x + 15, p.sh.y - 13); p.hand[1] = V(p.sh.x - 15, p.sh.y - 13);
+        p.open[0] = p.open[1] = 1; p.mouth = 0.9; p.happy = 1;
+      } else {
+        p.hand[0] = V(p.hip.x + 9, p.hip.y + 2); p.hand[1] = V(p.hip.x - 9, p.hip.y + 2);
+      }
+    } else {
+      p.hand[0] = V(p.sh.x + 15 + 4 * Math.sin(w), p.sh.y - 12 - 2 * Math.cos(2 * w));
+      p.hand[1] = V(p.hip.x - 7.5, p.hip.y - 1);
+      p.open[0] = 1;
+      p.mouth = 0.8; p.happy = 1;
+    }
+    p.spread = 4.5; p.front = 1;
+    p.tailA = Math.atan2(-0.8, -0.6);
+    p.tailCurl = -3.2;
+    return p;
+  }
+
+  /* Hanging under the bottom edge. The body is a real pendulum swinging from the gripping hand;
+     body, legs and tail each follow a little later than the part above them. */
+  var REACH = 0.78, GRIP_STEP = 26, ARM_L = 20.5, SWING_E = 15.5;
+  var Hg = null;
+  function initHang(tier) {
+    Hg = { gOff: 16, side: 1, th: -0.95, om: 0.6, L: ARM_L, thb: -0.7, thl: -0.5, oml: 0,
+           sub: 'settle', subT: 0, dir: 1, trips: tier === 'small' ? 4 : 0, spread: 4.5, front: 1, wave: 0, turn: 0,
+           free: null, freeFrom: null, greeted: false, age: 0 };
+  }
+  function gripPoint(T, off) { return V(T.left + off, T.bottom + 1); }
+  function hangFrame(T) {
+    var G = gripPoint(T, Hg.gOff);
+    var J = V(G.x + Hg.L * Math.sin(Hg.th), G.y + Hg.L * Math.cos(Hg.th));
+    var b = V(Math.sin(Hg.thb), Math.cos(Hg.thb)), perp = V(b.y, -b.x);
+    var shC = sub(J, mul(perp, Hg.side * Hg.spread));
+    return { G: G, J: J, b: b, perp: perp, shC: shC };
+  }
+  function hangPose(T, t) {
+    var p = mk(), F = hangFrame(T);
+    var hold = Hg.side > 0 ? 0 : 1, fr = 1 - hold, out = -Hg.side;
+    p.anchor = V(F.G.x, F.G.y);
+    p.sh = F.shC;
+    p.hip = add(F.shC, mul(F.b, 15.5));
+    p.head = add(sub(F.shC, mul(F.b, 7.5)), mul(F.perp, out * 1.5 * Hg.front));
+    p.hand[hold] = F.G;
+    p.hand[fr] = Hg.free || add(F.shC, V(out * 5, 16));
+    p.eb[hold] = V(Hg.side, 0.35); p.eb[fr] = V(out, 0.45);
+    p.open[fr] = Hg.wave;
+    var l = V(Math.sin(Hg.thl), Math.cos(Hg.thl));
+    var excite = 0.3 + 0.7 * Hg.wave;
+    for (var i = 0; i < 2; i++) {
+      var sd = i === 0 ? 1 : -1;
+      var root = add(p.hip, mul(F.perp, sd * Hg.spread * 0.7));
+      var kick = Math.sin(t * 6 + i * Math.PI) * 2.2 * excite;
+      p.foot[i] = add(add(root, mul(l, 16 - Math.abs(kick) * 0.5)), mul(F.perp, sd * 1.5 + kick));
+      p.kb[i] = V(sd * 0.8 + Hg.turn * 0.8, -0.2);
+    }
+    p.turn = Hg.turn;
+    p.lookx = Hg.turn * 0.6; p.looky = 0.05;
+    p.tilt = -Hg.thb * 0.5 + 0.1 * Hg.wave * Math.sin(t * 8);
+    p.mouth = 0.15 + 0.8 * Hg.wave;
+    p.happy = Hg.wave > 0.6 && (t % 2.4) < 1.1 ? 1 : 0;
+    p.spread = Hg.spread; p.front = Hg.front;
+    p.tailA = Math.atan2(l.y, l.x) - out * 0.3;
+    p.tailCurl = 3.3 * out;
+    return p;
+  }
+
+  /* ---------- the tail: every link follows the one before it, a beat late ---------- */
+  var TAIL_SEG = 4.3;
+  var tail = [];
+  function tailStep(p, t, dt, snap) {
+    for (var i = 0; i < skin.tail; i++) {
+      var k = i / Math.max(1, skin.tail - 1);
+      var target = p.tailA + p.tailCurl * skin.curl * Math.pow(k, 1.6) + Math.sin(t * 2.3 - i * 0.55) * 0.13 * k;
+      if (snap || tail[i] === undefined) tail[i] = target;
+      else tail[i] += angDiff(tail[i], target) * follow(26 - 1.9 * i, dt);
+    }
+  }
+
+  /* ---------- drawing ---------- */
+  function ik(root, target, l1, l2, prefer) {
+    var d = sub(target, root), L = len(d) || 0.001, max = l1 + l2 - 0.05;
+    var end = target;
+    if (L > max) { end = add(root, mul(d, max / L)); L = max; }
+    L = Math.max(L, Math.abs(l1 - l2) + 0.05);
+    var base = Math.atan2(d.y, d.x);
+    var a = Math.acos(clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1));
+    var j1 = V(root.x + l1 * Math.cos(base + a), root.y + l1 * Math.sin(base + a));
+    var j2 = V(root.x + l1 * Math.cos(base - a), root.y + l1 * Math.sin(base - a));
+    var s1 = (j1.x - root.x) * prefer.x + (j1.y - root.y) * prefer.y;
+    var s2 = (j2.x - root.x) * prefer.x + (j2.y - root.y) * prefer.y;
+    return { joint: s1 >= s2 ? j1 : j2, end: end };
+  }
+  function limb(c, root, r, w, col) {
+    /* One smooth curve that passes through the elbow or knee: reads as a soft, furry limb. */
+    var cx = r.joint.x * 2 - (root.x + r.end.x) / 2, cy = r.joint.y * 2 - (root.y + r.end.y) / 2;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(root.x, root.y); c.quadraticCurveTo(cx, cy, r.end.x, r.end.y);
+    c.strokeStyle = OUT; c.lineWidth = w + 2.2; c.stroke();
+    c.strokeStyle = col; c.lineWidth = w; c.stroke();
+  }
+  function blob(c, x, y, rx, ry, rot, fill, lw) {
+    c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2);
+    c.fillStyle = fill; c.fill();
+    if (lw) { c.strokeStyle = OUT; c.lineWidth = lw; c.stroke(); }
+  }
+  function drawHand(c, r, open) {
+    var a = Math.atan2(r.end.y - r.joint.y, r.end.x - r.joint.x);
+    var claws = skinName === 'sloth';
+    if (open > 0.3 || claws) {
+      var o = claws ? Math.max(open, 0.45) : open;
+      c.lineCap = 'round';
+      for (var pass = 0; pass < 2; pass++) {
+        for (var k = claws ? -1 : -1.5; k <= (claws ? 1 : 1.5); k += 1) {
+          var fa = a + k * 0.42, dx = Math.cos(fa), dy = Math.sin(fa);
+          c.beginPath();
+          c.moveTo(r.end.x + dx * 2.2, r.end.y + dy * 2.2);
+          c.lineTo(r.end.x + dx * (3.4 + 3 * o), r.end.y + dy * (3.4 + 3 * o));
+          c.strokeStyle = pass ? (claws ? '#EFE6D2' : PAW) : OUT; c.lineWidth = pass ? (claws ? 1.5 : 1.9) : (claws ? 3.2 : 3.7); c.stroke();
+        }
+      }
+    }
+    blob(c, r.end.x, r.end.y, 3.5, 3.5, 0, PAW, 1.1);
+  }
+  function drawFoot(c, r) {
+    var a = Math.atan2(r.end.y - r.joint.y, r.end.x - r.joint.x) + Math.PI / 2;
+    blob(c, r.end.x, r.end.y, 4.3, 3, a, PAW, 1.1);
+  }
+  function drawTail(c, p) {
+    var n = skin.tail;
+    if (!n) return;
+    var bd = sub(p.hip, p.sh), bl = len(bd) || 1;
+    var pt = add(p.hip, mul(bd, 4 / bl)), pts = [pt], i;
+    for (i = 0; i < n; i++) {
+      pt = V(pt.x + Math.cos(tail[i]) * TAIL_SEG, pt.y + Math.sin(tail[i]) * TAIL_SEG);
+      pts.push(pt);
+    }
+    c.lineCap = 'round';
+    for (var pass = 0; pass < 2; pass++) {
+      for (i = 0; i < n; i++) {
+        var w = skin.tailW - 1.7 * (i / n);
+        c.beginPath(); c.moveTo(pts[i].x, pts[i].y); c.lineTo(pts[i + 1].x, pts[i + 1].y);
+        c.strokeStyle = pass ? (skinName === 'cat' && i >= n - 2 ? '#FFF3E0' : FUR) : OUT; c.lineWidth = pass ? w : w + 2.2; c.stroke();
+      }
+    }
+  }
+  function drawBody(c, p) {
+    c.lineCap = 'round';
+    c.beginPath(); c.moveTo(p.sh.x, p.sh.y); c.lineTo(p.hip.x, p.hip.y);
+    c.strokeStyle = OUT; c.lineWidth = 18.2; c.stroke();
+    c.strokeStyle = FUR; c.lineWidth = 16; c.stroke();
+    if (skin.belly) {
+      var m = add(mix(p.sh, p.hip, 0.58), p.belly);
+      var rot = Math.atan2(p.hip.y - p.sh.y, p.hip.x - p.sh.x) + Math.PI / 2;
+      blob(c, m.x, m.y, 4.7, 6.3, rot, skin.belly);
+    }
+  }
+  function drawHead(c, p) {
+    var r = 10.5, t = p.turn, fx = t * 3.4, sd, i;
+    var dark = skinName === 'sloth' || skinName === 'panda';      // eyes sit on dark patches
+    c.save();
+    c.translate(p.head.x, p.head.y);
+    c.rotate(p.tilt);
+    for (i = 0; i < 2; i++) {                     // ears: the one turned away tucks in behind the head
+      sd = i ? 1 : -1;
+      var er = 4.4 * (1 - 0.35 * Math.max(0, sd * t));
+      if (skinName === 'monkey') {
+        blob(c, sd * 9.9 - t * 3.2, -0.5, er, er, 0, FUR, 1.1);
+        blob(c, sd * 9.9 - t * 3.2, -0.5, er * 0.55, er * 0.55, 0, SKIN_D);
+      } else if (skinName === 'panda') {
+        blob(c, sd * 7.6 - t * 2.4, -8, er, er, 0, LIMB, 1.1);
+      } else if (skinName === 'cat') {
+        var ex0 = sd * 4.2 - t * 2, k0 = er / 4.4;
+        c.beginPath();
+        c.moveTo(ex0, -8.2); c.lineTo(ex0 + sd * 6.6 * k0, -15.6); c.lineTo(ex0 + sd * 7.4 * k0, -4.4); c.closePath();
+        c.fillStyle = FUR; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.1; c.lineJoin = 'round'; c.stroke();
+        c.beginPath();
+        c.moveTo(ex0 + sd * 2.4 * k0, -8.6); c.lineTo(ex0 + sd * 5.7 * k0, -12.9); c.lineTo(ex0 + sd * 6 * k0, -6.6); c.closePath();
+        c.fillStyle = SKIN_D; c.fill();
+      } else {
+        blob(c, sd * 9.6 - t * 3, -2.5, 2.2, 2.2, 0, FUR, 1.1);
+      }
+    }
+    blob(c, 0, 0, r, r, 0, FUR, 1.1);
+    if (skinName === 'monkey') {                  // tuft of hair
+      c.beginPath();
+      c.moveTo(-3.2 - t, -r + 1.2);
+      c.quadraticCurveTo(-2.6 - t * 1.5, -r - 3.6, -0.4 - t, -r + 0.2);
+      c.quadraticCurveTo(0.6 - t * 1.5, -r - 4.6, 2.6 - t, -r + 0.9);
+      c.fillStyle = FUR; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.1; c.stroke();
+    }
+    c.save();                                     // face markings, kept inside the head outline
+    c.beginPath(); c.arc(0, 0, r - 0.7, 0, Math.PI * 2); c.clip();
+    if (skinName === 'monkey') {
+      blob(c, fx - 3.7, -1.7, 5, 5, 0, SKIN);
+      blob(c, fx + 3.7, -1.7, 5, 5, 0, SKIN);
+      blob(c, fx, 3.9, 7.4, 5.6, 0, SKIN);
+    } else if (skinName === 'cat') {
+      blob(c, fx, 5.2, 6.2, 4.6, 0, SKIN);
+      c.lineCap = 'round'; c.strokeStyle = FUR_D; c.lineWidth = 1.5;
+      for (i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(fx * 0.6 + i * 2.6, -r); c.lineTo(fx * 0.8 + i * 2.2, -r + 4.4 - Math.abs(i)); c.stroke(); }
+    } else if (skinName === 'sloth') {
+      blob(c, fx * 0.8, 1, 8.6, 8, 0, SKIN);
+      blob(c, fx - 4.7, -1.2, 4.9, 2.9, -0.5, SKIN_D);
+      blob(c, fx + 4.7, -1.2, 4.9, 2.9, 0.5, SKIN_D);
+    } else {
+      blob(c, fx - 4.2, -1.4, 3.5, 4.6, 0.45, SKIN_D);
+      blob(c, fx + 4.2, -1.4, 3.5, 4.6, -0.45, SKIN_D);
+    }
+    blob(c, fx - 6.3, 3.4, 1.9, 1.5, 0, 'rgba(238,110,110,.38)');
+    blob(c, fx + 6.3, 3.4, 1.9, 1.5, 0, 'rgba(238,110,110,.38)');
+    c.restore();
+    var open = 1 - p.blink;
+    for (i = 0; i < 2; i++) {
+      sd = i ? 1 : -1;
+      var ex = fx * 1.05 + sd * 3.8, ey = -2;
+      var rx = (dark ? 2.2 : 2.7) * (1 - 0.25 * Math.max(0, sd * t));
+      var line = dark ? '#FFFFFF' : OUT;
+      c.lineCap = 'round';
+      if (p.dizzy > 0.5) {                        // crossed-out eyes
+        c.strokeStyle = line; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(ex - 2, ey - 2); c.lineTo(ex + 2, ey + 2); c.moveTo(ex + 2, ey - 2); c.lineTo(ex - 2, ey + 2); c.stroke();
+      } else if (p.sleepy > 0.5) {                // peacefully shut
+        c.beginPath(); c.arc(ex, ey - 0.6, 2.3, Math.PI * 0.15, Math.PI * 0.85);
+        c.strokeStyle = line; c.lineWidth = 1.4; c.stroke();
+      } else if (p.happy > 0.5) {
+        c.beginPath(); c.arc(ex, ey + 1.4, 2.4, Math.PI * 1.15, Math.PI * 1.85);
+        c.strokeStyle = line; c.lineWidth = 1.5; c.stroke();
+      } else if (open < 0.2) {
+        c.beginPath(); c.moveTo(ex - rx, ey + 0.6); c.lineTo(ex + rx, ey + 0.6);
+        c.strokeStyle = line; c.lineWidth = 1.3; c.stroke();
+      } else {
+        blob(c, ex, ey, rx, (dark ? 2.6 : 3.2) * open, 0, '#fff', dark ? 0 : 0.8);
+        var px = ex + p.lookx * 1.1, py = ey + p.looky * 1.1;
+        blob(c, px, py, dark ? 1.5 : 1.8, (dark ? 1.5 : 1.8) * Math.min(1, open + 0.15), 0, '#2A170C');
+        blob(c, px - 0.6, py - 0.7, 0.55, 0.55, 0, '#fff');
+      }
+      if (p.worry > 0.5) {                        // worried brows: inner ends lifted
+        c.beginPath(); c.moveTo(ex - sd * 2.4, ey - 6.3); c.lineTo(ex + sd * 2.4, ey - 4.7);
+        c.strokeStyle = dark ? '#FFFFFF' : OUT; c.lineWidth = 1.3; c.stroke();
+      }
+    }
+    var nx = fx * 1.25, ny = skinName === 'monkey' ? 2.7 : 3.1;
+    if (skinName === 'cat') {
+      c.beginPath(); c.moveTo(nx - 1.7, ny - 0.8); c.lineTo(nx + 1.7, ny - 0.8); c.lineTo(nx, ny + 1.1); c.closePath();
+      c.fillStyle = skin.nose; c.fill();
+      c.strokeStyle = OUT; c.lineWidth = 0.7; c.lineCap = 'round';
+      for (i = 0; i < 2; i++) {
+        sd = i ? 1 : -1;
+        c.beginPath(); c.moveTo(nx + sd * 5, 4.2); c.lineTo(nx + sd * 12.5, 2.8);
+        c.moveTo(nx + sd * 5, 5.4); c.lineTo(nx + sd * 12.3, 6.2); c.stroke();
+      }
+    } else {
+      blob(c, nx, ny, skinName === 'monkey' ? 1.6 : 2.1, skinName === 'monkey' ? 1 : 1.4, 0, skin.nose);
+    }
+    var mx = fx * 1.25, my = 5.3;
+    if (p.mouth > 0.4) {
+      blob(c, mx, my + 0.8, 3, 1.1 + 2 * p.mouth, 0, '#5A2418', 0.8);
+      blob(c, mx, my + 1.6 + p.mouth, 1.8, 1, 0, '#F08090');
+    } else {
+      c.beginPath(); c.arc(mx, my - 1.6, 3.4, Math.PI * 0.2, Math.PI * 0.8);
+      c.strokeStyle = OUT; c.lineWidth = 1.2; c.lineCap = 'round'; c.stroke();
+    }
+    if (p.worry > 0.5) {                          // a bead of sweat rolling down the temple
+      var q = frac(p.clock * 0.7), sx = 9.2, sy = -7 + q * 7;
+      c.globalAlpha = 1 - q * 0.6;
+      c.beginPath(); c.moveTo(sx, sy - 2.6); c.quadraticCurveTo(sx + 2.3, sy + 1, sx, sy + 1.9); c.quadraticCurveTo(sx - 2.3, sy + 1, sx, sy - 2.6);
+      c.fillStyle = '#8FD3FF'; c.fill(); c.strokeStyle = '#2B6CA3'; c.lineWidth = 0.7; c.stroke();
+      c.globalAlpha = 1;
+    }
+    c.restore();
+  }
+  function drawMonkey(c, p) {
+    var bd = sub(p.hip, p.sh), bl = len(bd) || 1, perp = V(bd.y / bl, -bd.x / bl);
+    var ar = [add(p.sh, mul(perp, p.spread)), add(p.sh, mul(perp, -p.spread))];
+    var lr = [add(p.hip, mul(perp, p.spread * 0.7)), add(p.hip, mul(perp, -p.spread * 0.7))];
+    var arm = [ik(ar[0], p.hand[0], ARM1, ARM2, p.eb[0]), ik(ar[1], p.hand[1], ARM1, ARM2, p.eb[1])];
+    var leg = [ik(lr[0], p.foot[0], LEG1, LEG2, p.kb[0]), ik(lr[1], p.foot[1], LEG1, LEG2, p.kb[1])];
+    var far = p.front > 0.5 ? LIMB : LIMB_D;
+    function doArm(i) { limb(c, ar[i], arm[i], 4.8, i ? far : LIMB); drawHand(c, arm[i], p.open[i]); }
+    function doLeg(i) { limb(c, lr[i], leg[i], 5.2, i ? far : LIMB); drawFoot(c, leg[i]); }
+    c.save();
+    if (p.clipAbove != null) { c.beginPath(); c.rect(-9999, -9999, 19998, 9999 + p.clipAbove); c.clip(); }
+    if (p.clipBelow != null) { c.beginPath(); c.rect(-9999, p.clipBelow, 19998, 9999); c.clip(); }
+    if (p.front > 0.5) {
+      drawTail(c, p); doLeg(1); doLeg(0); drawBody(c, p); doArm(1); doArm(0); drawHead(c, p);
+    } else {
+      doArm(1); doLeg(1); drawTail(c, p); drawBody(c, p); doLeg(0); drawHead(c, p); doArm(0);
+    }
+    c.restore();
+  }
+
+  /* ---------- props: the warning board, sleep, stars, a snack, confetti ---------- */
+  function drawSign(c, p) {
+    var s = p.fx.sign, h = p.hand[0];
+    c.save();
+    c.translate(h.x, h.y + 4); c.rotate(p.fx.lean || 0);
+    c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -19);
+    c.strokeStyle = OUT; c.lineWidth = 4.4; c.stroke();
+    c.strokeStyle = '#C89B63'; c.lineWidth = 2.4; c.stroke();
+    var txt = String(s.text);
+    c.font = '800 10.5px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
+    var bw = Math.max(27, c.measureText(txt).width + 11);
+    c.beginPath(); c.roundRect(-bw / 2, -37, bw, 19, 4.5);
+    c.fillStyle = s.hot ? '#E5484D' : '#FFB224'; c.fill();
+    c.strokeStyle = OUT; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = s.hot ? '#FFFFFF' : '#3A2212'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(txt, 0, -27);
+    c.restore();
+  }
+  function star(c, x, y, r) {
+    c.beginPath();
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r * 0.42 : r;
+      c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    c.closePath();
+    c.fillStyle = '#FFD93B'; c.fill(); c.strokeStyle = '#7A5A00'; c.lineWidth = 0.8; c.lineJoin = 'round'; c.stroke();
+  }
+  function drawFx(c, p) {
+    var f = p.fx, i;
+    if (!f) return;
+    if (f.zzz) {
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      for (i = 0; i < 3; i++) {
+        var q = frac(p.clock * 0.32 + i / 3), size = 6.5 + q * 6;
+        c.globalAlpha = Math.sin(Math.PI * q);
+        c.font = '800 ' + size.toFixed(1) + 'px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
+        var zx = p.head.x + 10 + q * 13 + Math.sin(q * 6) * 2, zy = p.head.y - 9 - q * 22;
+        c.strokeStyle = '#FFFFFF'; c.lineWidth = 2.6; c.strokeText('z', zx, zy);
+        c.fillStyle = '#39507A'; c.fillText('z', zx, zy);
+      }
+      c.globalAlpha = 1;
+    }
+    if (f.stars) {
+      for (i = 0; i < 3; i++) {
+        var a = p.clock * 3.6 + i * 2 * Math.PI / 3;
+        star(c, p.head.x + Math.cos(a) * 12.5, p.head.y - 12.5 + Math.sin(a) * 3.6, 2.9);
+      }
+    }
+    if (f.banana) {
+      var h = p.hand[0];
+      c.save();
+      c.translate(h.x, h.y); c.rotate(-0.5);
+      c.beginPath(); c.moveTo(-1.5, 2); c.quadraticCurveTo(-4.5, -6, 0.5, -12.5); c.quadraticCurveTo(3.4, -6.5, 2, 2); c.closePath();
+      c.fillStyle = '#FFF6D0'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1; c.lineJoin = 'round'; c.stroke();
+      c.beginPath(); c.moveTo(-2.4, 2.5); c.quadraticCurveTo(-7, -1, -6, -5); c.quadraticCurveTo(-3.5, -3, -1, -3.5);
+      c.moveTo(2.6, 2.5); c.quadraticCurveTo(7, -1, 6.3, -5); c.quadraticCurveTo(4, -3, 1.6, -3.5);
+      c.fillStyle = '#FFD93B'; c.fill(); c.stroke();
+      c.restore();
+    }
+  }
+  var parts = [];
+  var CONFETTI = ['#FFD93B', '#FF6B6B', '#4DABF7', '#69DB7C', '#DA77F2', '#FFA94D'];
+  function burst(at) {
+    for (var i = 0; i < 30; i++) {
+      var a = rand(-Math.PI, 0), v = rand(60, 190);
+      parts.push({ x: at.x, y: at.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, rot: rand(0, 6), vr: rand(-9, 9),
+                   life: rand(0.9, 1.5), age: 0, c: CONFETTI[i % CONFETTI.length], w: rand(2.4, 4.2) });
+    }
+  }
+  function partsStep(dt) {
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var q = parts[i];
+      q.age += dt;
+      if (q.age >= q.life) { parts.splice(i, 1); continue; }
+      q.vy += 330 * dt; q.vx *= 1 - 1.4 * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt;
+    }
+  }
+  function drawParts(c) {
+    for (var i = 0; i < parts.length; i++) {
+      var q = parts[i];
+      c.save();
+      c.globalAlpha = clamp((q.life - q.age) / 0.35, 0, 1);
+      c.translate(q.x, q.y); c.rotate(q.rot);
+      c.fillStyle = q.c; c.fillRect(-q.w / 2, -q.w * 0.3, q.w, q.w * 0.6);
+      c.restore();
+    }
+  }
+  /* Where a point of the pose lands on screen once the size setting is applied. */
+  function xf(p, pt) { return V(p.anchor.x + (pt.x - p.anchor.x) * K, p.anchor.y + (pt.y - p.anchor.y) * K); }
+  function drawAll(c, p) {
+    c.save();
+    c.translate(p.anchor.x, p.anchor.y); c.scale(K, K); c.translate(-p.anchor.x, -p.anchor.y);
+    if (p.fx && p.fx.sign) drawSign(c, p);
+    c.save();
+    if (p.spin) { var m = mix(p.sh, p.hip, 0.5); c.translate(m.x, m.y); c.rotate(p.spin); c.translate(-m.x, -m.y); }
+    drawMonkey(c, p);
+    c.restore();
+    drawFx(c, p);
+    c.restore();
+    drawParts(c);
+  }
+
+  /* ---------- the performance ---------- */
+  var S, goal, known = {}, out = null;
+  var notice = null, queue = [], noticed = {}, baseline = false;
+  function reset() {
+    seed = 12345;
+    S = { phase: 'hidden', pt: 0, t: 0, s: 16, f: 1, phi: 0, sub: 'walk', subT: 0, subDur: 0, variant: 'idle',
+          target: 0, hold: 0, blendFrom: null, blendT: 0, blendDur: 0, blendHop: 0, cheer: null, cheerT: 0,
+          blink: 0, nextBlink: 2, firstWalk: true, workT: 0, visit: null, flipFor: '', burst: false };
+    goal = { mode: 'none' };
+    known = {}; out = null; Hg = null; tail = []; parts = [];
+    notice = null; queue = []; noticed = {}; baseline = false;
+    insetTop = 0;
+  }
+  function setPhase(ph) { S.phase = ph; S.pt = 0; }
+  function setSub(sb, dur) { S.sub = sb; S.subT = 0; S.subDur = dur || 0; }
+  function startBlend(dur, hop) { if (out) { S.blendFrom = out; S.blendT = 0; S.blendDur = dur; S.blendHop = hop || 0; } }
+
+  function pickWalk(T) {
+    var lo = 14, hi = Math.max(lo + 1, topLen(T) - 14), target;
+    if (S.firstWalk) { target = hi; S.firstWalk = false; }         // first trip: right corner to left corner
+    else { do { target = rand(lo, hi); } while (Math.abs(target - S.s) < Math.min(60, (hi - lo) / 3)); }
+    var f = target >= S.s ? 1 : -1;
+    if (f !== S.f) { S.f = f; startBlend(0.34, 5); } else startBlend(0.3, 0);
+    S.target = target;
+    setSub('walk');
+  }
+  function pickRest() {
+    var r = rnd();
+    S.variant = r < 0.34 ? 'scratch' : r < 0.67 ? 'viewer' : 'idle';
+    startBlend(0.32, 0);
+    /* A long job: the monkey settles down and sits for longer stretches (and the Mac idles with it). */
+    setSub('rest', rand(2.2, 4.6) * (1 + Math.min(3, S.workT / 60)));
+  }
+  /* Ten minutes into the same job with nothing new: time for a nap. */
+  var NAP_AFTER = 600;
+  function sleepy() { return goal.mode === 'working' && !notice && (Date.now() - goal.since) / 1000 >= NAP_AFTER; }
+  function nextNotice() {
+    var now = Date.now();
+    notice = null;
+    while (queue.length && !notice) { var q = queue.shift(); if (now - q.born < 5 * 60 * 1000) notice = q; }
+  }
+
+  var TOP_ACTS = { alert: 1, cheer: 1, dazed: 1, sign: 1, stretch: 1, flip: 1, eat: 1, nap: 1, look: 1 };
+  function topStep(dt, T) {
+    S.subT += dt;
+    if ((S.sub === 'stretch' || S.sub === 'flip') && S.subT < S.subDur) {
+      if (S.sub === 'flip' && !S.burst && S.subT > 0.6 && out) { S.burst = true; burst(xf(out, out.head)); }
+      return;
+    }
+    if (!notice && queue.length) nextNotice();
+    if (S.sub === 'sleep' && !sleepy()) { startBlend(0.35, 0); setSub('stretch', 1.1); return; }   // wake up first
+    if (goal.mode === 'done') {
+      var key = goal.sid + ':' + goal.at;
+      if (goal.tier === 'big' && S.flipFor !== key) { S.flipFor = key; S.burst = false; startBlend(0.25, 0); setSub('flip', 1.45); return; }
+      startBlend(0.25, 0); setPhase('run'); return;
+    }
+    if (goal.mode === 'waiting') {
+      S.workT += dt;
+      if (S.sub !== 'alert') { startBlend(0.3, 5); setSub('alert'); }
+      return;
+    }
+    if (goal.mode === 'error') {
+      if (S.sub !== 'dazed') { startBlend(0.3, 6); setSub('dazed'); }
+      return;
+    }
+    if (notice) {
+      if (S.sub !== 'sign') { startBlend(0.3, 4); setSub('sign', 7.5); return; }
+      if (S.subT < S.subDur) return;
+      notice = null;
+      pickRest(); return;
+    }
+    if (goal.mode === 'none') {
+      if (S.cheer && S.sub !== 'cheer') { startBlend(0.3, 4); setSub('cheer', 1.9); return; }
+      if (S.sub === 'cheer' && S.subT < S.subDur) return;
+      S.cheer = null;
+      if (S.visit) {
+        if (S.sub !== S.visit.kind) { startBlend(0.35, 0); setSub(S.visit.kind, S.visit.dur); S.variant = 'viewer'; return; }
+        if (S.subT < S.subDur) return;
+        S.visit = null;
+      }
+      startBlend(0.25, 0); setSub('rest'); S.variant = 'viewer'; setPhase('exitTop');
+      return;
+    }
+    S.cheer = null; S.visit = null;
+    S.workT += dt;
+    if (TOP_ACTS[S.sub]) { pickRest(); return; }
+    if (S.sub === 'sleep') return;
+    if (S.sub === 'walk') {
+      var v = 24, ds = S.f * v * dt;
+      S.s += ds; S.phi += (ds * S.f) / 26;
+      if ((S.target - S.s) * S.f <= 0) { if (sleepy()) { startBlend(0.6, 0); setSub('sleep'); } else pickRest(); }
+    } else if (S.subT >= S.subDur) {
+      if (sleepy()) { startBlend(0.6, 0); setSub('sleep'); } else pickWalk(T);
+    }
+  }
+
+  function bunchWidth() { return bunchShown ? Math.min(bunchList.length, MAX_NANA) * NANA_GAP + 10 : 0; }
+  function hangStep(dt, T) {
+    var h = Hg, F;
+    h.subT += dt; h.age += dt;
+    var travel = h.sub === 'travel';
+    /* Travelling: pump the swing the way a real brachiator does, pushing with the motion until the
+       body swings far enough forward for the free hand to reach the next hold. */
+    var torque = 1.2 * Math.sin(S.t * 2.4), damp = 1.7;
+    if (travel) {
+      /* Swing energy is capped so the arc tops out just past the reach angle: lively, never wild. */
+      var E = 0.5 * h.om * h.om + 42 * (1 - Math.cos(h.th));
+      damp = E > SWING_E + 1.5 ? 3 : 0.4;
+      torque = h.th * h.dir < REACH && E < SWING_E ? 16 * (Math.abs(h.om) > 0.05 ? (h.om > 0 ? 1 : -1) : h.dir) : 0;
+    }
+    h.om += (-42 * Math.sin(h.th) + torque - damp * h.om) * dt;
+    h.th += h.om * dt;
+    h.L += (ARM_L - h.L) * follow(9, dt);
+    h.thb += (h.th * 0.9 - h.thb) * follow(16, dt);
+    h.oml += ((h.thb * 1.1 - h.thl) * 90 - h.oml * 8) * dt;
+    h.thl += h.oml * dt;
+    h.spread += ((travel ? 1 : 4.5) - h.spread) * follow(10, dt);
+    h.front += ((travel ? 0 : 1) - h.front) * follow(10, dt);
+    h.turn += ((travel ? h.dir * 0.6 : 0) - h.turn) * follow(8, dt);
+    h.wave += ((h.sub === 'wave' ? 1 : 0) - h.wave) * follow(9, dt);
+    var width = Math.max(60, T.right - T.left - bunchWidth());      // the bananas keep the right end
+    h.gOff = clamp(h.gOff, 12, Math.max(12, width - 12));
+
+    F = hangFrame(T);
+    var outDir = -h.side, target, rate = 18;
+    var freeRoot = add(F.shC, mul(F.perp, outDir * h.spread));
+    if (h.sub === 'wave') {
+      var w = S.t * 2 * Math.PI * 2.5;
+      target = V(freeRoot.x + outDir * (11.5 + 4.5 * Math.sin(w)), freeRoot.y - 10 - 2 * Math.cos(2 * w));
+      rate = 30;
+    } else if (travel) {
+      var next = gripPoint(T, h.gOff + h.dir * GRIP_STEP);
+      var u = clamp((h.th * h.dir + 0.55) / (REACH + 0.55), 0, 1);
+      target = mix(h.freeFrom || F.G, next, smooth(u));
+      target.y += 9 * Math.sin(Math.PI * u);
+      rate = 45;
+      if (h.th * h.dir >= REACH && dist(freeRoot, next) <= ARM1 + ARM2 - 0.3) {
+        /* Caught the next hold: let go behind and swing on from the new hand, keeping the speed. */
+        var vx = h.L * h.om * Math.cos(h.th), vy = -h.L * h.om * Math.sin(h.th);
+        var oldG = F.G;
+        h.side = -h.side; h.gOff += h.dir * GRIP_STEP;
+        var d = sub(freeRoot, next);
+        h.L = Math.max(8, len(d));
+        h.th = Math.atan2(d.x, d.y);
+        h.om = (vx * Math.cos(h.th) - vy * Math.sin(h.th)) / h.L;
+        var omMax = Math.sqrt(Math.max(0, 2 * (SWING_E - 42 * (1 - Math.cos(h.th)))));
+        h.om = clamp(h.om, -omMax, omMax);
+        h.freeFrom = oldG; h.free = V(oldG.x, oldG.y);
+        var ahead = h.gOff + h.dir * GRIP_STEP;
+        if (ahead < 14 || ahead > width - 14) { h.sub = 'settle'; h.subT = 0; h.trips++; }
+        return;
+      }
+    } else if (h.sub === 'rest') {
+      target = V(F.G.x + outDir * 9, F.G.y);                          // both hands on the edge
+      rate = 14;
+    } else {
+      target = V(freeRoot.x + outDir * 4 + Math.sin(h.thl) * 6, freeRoot.y + 17);
+    }
+    if (!h.free) h.free = target;
+    h.free = mix(h.free, target, follow(rate, dt));
+
+    if (goal.mode !== 'done' && goal.mode !== 'waiting') { startBlend(0.2, 0); setPhase('exitBottom'); return; }
+
+    /* The routine: settle, say hi, swing across, say hi again, swing back. After a few trips, calm
+       down to a quiet hang with a wave now and then, so it never becomes a nuisance. */
+    var calm = h.age > 150 ? 45 : 6.5;                                // long unattended: waves get rare
+    if (h.sub === 'settle' && h.subT > (h.greeted ? 0.7 : 1.0)) { h.sub = 'wave'; h.subT = 0; }
+    else if (h.sub === 'wave' && h.subT > (h.greeted ? (h.trips >= 4 ? 2.2 : 3) : 4.2)) {
+      h.greeted = true; h.subT = 0;
+      if (h.trips >= 4) h.sub = 'rest';
+      else { h.sub = 'travel'; h.dir = h.gOff < width / 2 ? 1 : -1; h.freeFrom = V(h.free.x, h.free.y); }
+    } else if (h.sub === 'rest' && h.subT > calm) { h.sub = 'wave'; h.subT = 0; }
+  }
+
+  var NEED = { walk: 44, rest: 46, alert: 62, cheer: 54, sign: 84, flip: 92, stretch: 60, dazed: 52, sleep: 70, nap: 70 };
+  function step(dt) {
+    S.t += dt; S.pt += dt;
+    if (cardT < 1) {
+      cardT = Math.min(1, cardT + dt / 0.42);
+      var e = easeOut(cardT);
+      card.w = lerp(cardFrom.w, cardTo.w, e); card.h = lerp(cardFrom.h, cardTo.h, e);
+    }
+    var need = (S.phase === 'top' || S.phase === 'enter' || S.phase === 'exitTop' ? (NEED[S.sub] || 44) : 44) * K;
+    insetTop += (Math.max(0, need - rooms.top) - insetTop) * follow(8, dt);
+    var T = track();
+    if (parts.length) partsStep(dt);
+
+    S.nextBlink -= dt;
+    if (S.nextBlink <= 0) { S.blink = 0.13; S.nextBlink = rand(2.2, 5.2); }
+    if (S.blink > 0) S.blink -= dt;
+
+    var endTop, endAll, v;
+    switch (S.phase) {
+      case 'hidden':
+        if (!notice && queue.length) nextNotice();
+        if (goal.mode !== 'none' || notice || S.visit) {
+          S.s = 16; S.f = 1; S.phi = 0; S.firstWalk = true; S.cheer = null; S.workT = 0;
+          S.sub = 'rest'; S.variant = 'viewer'; out = null; S.blendFrom = null;
+          if (S.visit) { S.s = rand(40, Math.max(41, topLen(T) - 40)); S.f = rnd() < 0.5 ? 1 : -1; }
+          setPhase('enter');
+        }
+        break;
+      case 'enter':
+        if (S.pt >= 0.62) { setPhase('top'); if (goal.mode === 'working' && !notice) pickWalk(T); else setSub('rest', 0.2); }
+        break;
+      case 'top': topStep(dt, T); break;
+      case 'run':
+        endTop = topLen(T) - 4;
+        S.f = 1; v = 120 * dt;
+        S.s = Math.min(endTop, S.s + v); S.phi += v / 36;
+        if (S.s >= endTop) { S.f = -1; startBlend(0.24, 7); S.hold = 0.24; setPhase('descend'); }
+        break;
+      case 'descend':
+        endAll = topLen(T) + Math.PI * R / 2 + leftLen(T) - 2;
+        if (S.hold > 0) { S.hold -= dt; break; }
+        v = clamp((endAll - (topLen(T) - 4)) / 2.2, 80, 240) * dt;       // tall card: scurry faster
+        S.s += v; S.phi -= v / 36;
+        if (S.s >= endAll) { initHang(goal.tier); startBlend(0.38, 0); setPhase('hang'); }
+        break;
+      case 'hang': hangStep(dt, T); break;
+      case 'exitTop': if (S.pt >= 0.45) setPhase('hidden'); break;
+      case 'exitBottom': if (S.pt >= 0.5) setPhase('hidden'); break;
+    }
+    if (S.phase === 'hidden') { out = null; return; }
+
+    T = track();
+    var p;
+    switch (S.phase) {
+      case 'enter':
+        p = sitPose(T, S.s, S.f, S.t, 'viewer');
+        shiftPose(p, 0, (1 - easeBack(S.pt / 0.6)) * 48);
+        p.clipAbove = T.top + 0.5;
+        break;
+      case 'top':
+        if (S.sub === 'walk') p = walkPose(T, S.s, S.f, S.phi, false);
+        else if (S.sub === 'sign') p = standPose(T, S.s, S.subT, 'sign', notice && notice.board);
+        else if (S.sub === 'alert' || S.sub === 'cheer' || S.sub === 'stretch' || S.sub === 'flip') p = standPose(T, S.s, S.subT, S.sub);
+        else if (S.sub === 'sleep' || S.sub === 'nap') p = sitPose(T, S.s, S.f, S.t, 'sleep');
+        else if (S.sub === 'dazed' || S.sub === 'eat') p = sitPose(T, S.s, S.f, S.t, S.sub);
+        else p = sitPose(T, S.s, S.f, S.t, S.variant);
+        break;
+      case 'run': case 'descend':
+        p = walkPose(T, S.s, S.f, S.phi, true);
+        if (S.phase === 'descend') { p.looky = 0.8; p.mouth = 0; }
+        break;
+      case 'hang': p = hangPose(T, S.t); break;
+      case 'exitTop':
+        p = sitPose(T, S.s, S.f, S.t, 'viewer');
+        shiftPose(p, 0, easeIn(S.pt / 0.42) * 52);
+        p.clipAbove = T.top + 0.5;
+        break;
+      case 'exitBottom':
+        p = hangPose(T, S.t);
+        shiftPose(p, 0, -easeIn(S.pt / 0.46) * 84);
+        p.clipBelow = T.bottom - 0.5;
+        break;
+    }
+    if (S.blendFrom) {
+      S.blendT += dt;
+      var u = S.blendT / S.blendDur;
+      if (u >= 1) S.blendFrom = null;
+      else {
+        p = mixPose(S.blendFrom, p, smooth(u));
+        if (S.blendHop) shiftPose(p, 0, -Math.sin(Math.PI * u) * S.blendHop);
+      }
+    }
+    p.blink = S.blink > 0 ? 1 : 0;
+    p.clock = S.t;
+    tailStep(p, S.t, dt, !out);
+    out = p;
+  }
+
+  /* ---------- what the sessions are doing ---------- */
+  function nameOf(s) {
+    var n = String(s.project || s.title || 'Claude');
+    return n.length > 22 ? n.slice(0, 21) + '…' : n;
+  }
+  function span(sec) {
+    if (sec < 90) return Math.max(1, Math.round(sec)) + ' s';
+    if (sec < 5400) return Math.round(sec / 60) + ' min';
+    return (sec / 3600).toFixed(1) + ' h';
+  }
+  var ACTIVE = { working: 1, waiting: 1, done: 1, error: 1 };
+  var order = {}, orderN = 0, sessions = [], limits = null;
+  function setSessions(list) {
+    var waiting = [], done = [], failed = [], working = [], cheer = null, now = Date.now(), next = {};
+    sessions = [];
+    (list || []).forEach(function (s) {
+      if (!s || !s.id) return;
+      next[s.id] = s.state;
+      if (s.state === 'working' && now - (s.at || 0) >= 3 * 3600 * 1000) return;       // a stale leftover
+      sessions.push(s);
+      if (s.state === 'waiting') waiting.push(s);
+      else if (s.state === 'done') done.push(s);
+      else if (s.state === 'error') failed.push(s);
+      else if (s.state === 'working') working.push(s);
+      else if (s.state === 'seen' && (known[s.id] === 'working' || known[s.id] === 'waiting')) cheer = s;
+    });
+    known = next;
+    var byAt = function (a, b) { return (b.at || 0) - (a.at || 0); };
+    waiting.sort(byAt); done.sort(byAt); failed.sort(byAt);
+    function pick(m, a) { return { mode: m, sid: a[0].id, at: a[0].at, name: nameOf(a[0]), more: a.length - 1 }; }
+    if (waiting.length) goal = pick('waiting', waiting);
+    else if (failed.length) goal = pick('error', failed);
+    else if (done.length) {
+      goal = pick('done', done);
+      var took = done[0].since ? (done[0].at - done[0].since) / 1000 : 0;
+      goal.took = took;
+      goal.tier = !done[0].since ? 'mid' : took < 30 ? 'small' : took >= 600 ? 'big' : 'mid';
+    } else if (working.length) {
+      var since = 0;
+      working.forEach(function (s) { since = Math.max(since, s.since || s.at || 0); });
+      goal = { mode: 'working', since: since };
+    } else goal = { mode: 'none' };
+    if (cheer && goal.mode === 'none' && S.phase !== 'hidden') S.cheer = { name: nameOf(cheer) };
+    setBunch();
+  }
+
+  /* Warnings worth a sign: a session's context nearly full, or the 5-hour / weekly limit nearly used. */
+  function scanNotices() {
+    var now = Date.now(), found = [];
+    sessions.forEach(function (s) {
+      if (typeof s.ctx !== 'number') return;
+      var thr = s.ctx >= 95 ? 95 : s.ctx >= 80 ? 80 : 0;
+      if (!thr) { delete noticed['ctx:' + s.id + ':80']; delete noticed['ctx:' + s.id + ':95']; return; }
+      found.push({ key: 'ctx:' + s.id + ':' + thr, again: thr === 95, sid: s.id, name: nameOf(s),
+                   text: '<b></b> context ' + Math.round(s.ctx) + '% full', board: { text: Math.round(s.ctx) + '%', hot: thr === 95 } });
+    });
+    [['five', '5-hour limit'], ['week', 'Weekly limit']].forEach(function (k) {
+      var l = limits && limits[k[0]];
+      if (!l || typeof l.pct !== 'number') return;
+      var thr = l.pct >= 95 ? 95 : l.pct >= 80 ? 80 : 0;
+      if (!thr) return;
+      found.push({ key: k[0] + ':' + thr + ':' + (l.resets || 0), again: false, sid: '', name: '',
+                   text: k[1] + ' at ' + Math.round(l.pct) + '%', board: { text: Math.round(l.pct) + '%', hot: thr === 95 } });
+    });
+    found.forEach(function (f) {
+      var seen = noticed[f.key];
+      if (!baseline) { noticed[f.key] = now; return; }               // already true at start-up: no fanfare
+      if (seen && !(f.again && now - seen > 20 * 60 * 1000)) return;
+      noticed[f.key] = now;
+      f.born = now;
+      queue.push(f);
+    });
+    baseline = true;
+  }
+
+  /* ---------- the bananas: one per session, when there is more than one ---------- */
+  var MAX_NANA = 6, NANA_GAP = 21;
+  var bunchEl = document.getElementById('bunch'), tipEl = document.getElementById('tip');
+  var bunchList = [], bunchShown = false, bunchKey = '', bunchPos = '', hoverSid = null;
+  var NANA_FILL = { working: '#9BD15A', waiting: '#FF9F2E', done: '#FFD93B', error: '#9A7B55' };
+  function nanaSvg(state, n) {
+    var mark = state === 'waiting' ? '<circle cx="15.5" cy="9" r="4.6" fill="#E5484D" stroke="#3F2413" stroke-width="1"/><text x="15.5" y="11.7" text-anchor="middle" font-size="8" font-weight="800" fill="#fff" font-family="system-ui">!</text>'
+      : state === 'done' ? '<path d="M15.5 4 l1.3 3.2 3.2 1.3 -3.2 1.3 -1.3 3.2 -1.3 -3.2 -3.2 -1.3 3.2 -1.3z" fill="#fff" stroke="#3F2413" stroke-width=".8" stroke-linejoin="round"/>'
+      : state === 'error' ? '<path d="M12.5 6.5 l6 6 M18.5 6.5 l-6 6" stroke="#E5484D" stroke-width="2.2" stroke-linecap="round"/>' : '';
+    return '<svg width="20" height="36" viewBox="0 0 20 36">' +
+      '<path d="M10 0 V5" stroke="#3F2413" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M8.6 4.4 C3 11 3.6 23 12.2 29.4 C14.3 30.6 15.9 29 14.6 27.4 C9.8 21.6 9.6 12.4 12 5.4 Z" fill="' + NANA_FILL[state] + '" stroke="#3F2413" stroke-width="1.3" stroke-linejoin="round"/>' +
+      mark +
+      '<circle cx="6" cy="30" r="5" fill="#FFFDF8" stroke="#3F2413" stroke-width="1"/>' +
+      '<text x="6" y="32.8" text-anchor="middle" font-size="8" font-weight="800" fill="#3A2212" font-family="system-ui">' + n + '</text></svg>';
+  }
+  function setBunch() {
+    var live = sessions.filter(function (s) { return ACTIVE[s.state]; });
+    if (!live.length) { order = {}; orderN = 0; }
+    live.forEach(function (s) { if (!order[s.id]) order[s.id] = ++orderN; });
+    live.sort(function (a, b) { return order[a.id] - order[b.id]; });
+    bunchList = live.slice(0, MAX_NANA);
+    bunchShown = live.length >= 2;
+    var key = bunchShown ? bunchList.map(function (s) { return s.id + '=' + s.state; }).join('|') : '';
+    if (key !== bunchKey) {
+      bunchKey = key;
+      bunchEl.style.display = bunchShown ? 'block' : 'none';
+      bunchEl.innerHTML = bunchShown ? bunchList.map(function (s, i) {
+        return '<div class="nana ' + s.state + '" style="left:' + (-(i + 1) * NANA_GAP) + 'px">' + nanaSvg(s.state, i + 1) + '</div>';
+      }).join('') : '';
+      lastHit = '';
+    }
+    placeBunch();
+    if (hoverSid) showTip(hoverSid);
+  }
+  function bunchOrigin() {
+    var right = W - MR, bottom = MT + card.h - Math.max(0, 40 - rooms.bottom);
+    return V(right - 8, bottom);
+  }
+  function placeBunch() {
+    if (!bunchShown) return;
+    var o = bunchOrigin(), pos = Math.round(o.x) + ',' + Math.round(o.y);
+    if (pos !== bunchPos) { bunchPos = pos; bunchEl.style.transform = 'translate(' + Math.round(o.x) + 'px,' + Math.round(o.y) + 'px)'; }
+  }
+  function showTip(sid) {
+    hoverSid = sid;
+    var i = -1, s = null;
+    bunchList.forEach(function (b, k) { if (b.id === sid) { i = k; s = b; } });
+    if (!s || !bunchShown) { tipEl.classList.remove('show'); return; }
+    var now = Date.now();
+    var what = s.state === 'working' ? 'working, ' + span((now - (s.since || s.at)) / 1000)
+      : s.state === 'waiting' ? 'needs you' : s.state === 'error' ? 'hit an error' : 'done';
+    tipEl.innerHTML = '<b></b> · ' + what;
+    tipEl.querySelector('b').textContent = nameOf(s);
+    var o = bunchOrigin(), w = tipEl.offsetWidth;
+    var x = clamp(o.x - (i + 1) * NANA_GAP + 10 - w / 2, 4, W - w - 4);
+    var y = o.y + 40 + 28 > H ? o.y - 30 : o.y + 40;
+    tipEl.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+    tipEl.classList.add('show');
+  }
+
+  /* ---------- screen ---------- */
+  var sprite = document.getElementById('sprite');
+  var bubble = document.getElementById('bubble');
+  var sctx = sprite.getContext('2d');
+  var SP = 0, dpr = 0, spriteOn = false, spritePos = '';
+  var bub = { x: 0, y: 0, w: 0, text: '', shown: false, placed: false, pos: '' };
+
+  function bubbleText() {
+    if (S.phase === 'top') {
+      if (S.sub === 'cheer' && S.cheer) return ['<b></b> is done!', S.cheer.name, 0];
+      if (S.sub === 'alert' && goal.mode === 'waiting') return ['<b></b> needs you', goal.name, goal.more];
+      if (S.sub === 'dazed' && goal.mode === 'error') return ['<b></b> hit an error', goal.name, goal.more];
+      if (S.sub === 'sign' && notice) return [notice.text, notice.name, 0];
+    }
+    if (S.phase === 'hang' && Hg && (Hg.greeted || Hg.sub === 'wave')) {
+      if (goal.mode === 'waiting') return ['<b></b> needs you', goal.name, goal.more];
+      if (goal.mode === 'done') return ['Hi! <b></b> is done' + (goal.took >= 60 ? ' · ' + span(goal.took) : ''), goal.name, goal.more];
+    }
+    return null;
+  }
+  function render(dt) {
+    placeBunch();
+    if (!out) {
+      if (spriteOn) { sprite.style.display = 'none'; spriteOn = false; }
+      if (bub.shown) { bubble.classList.remove('show'); bub.shown = false; bub.placed = false; }
+      return;
+    }
+    var d = Math.min(2, window.devicePixelRatio || 1), size = Math.ceil(220 * Math.max(1, K));
+    if (d !== dpr || size !== SP) {
+      dpr = d; SP = size;
+      sprite.width = SP * d; sprite.height = SP * d;
+      sprite.style.width = SP + 'px'; sprite.style.height = SP + 'px';
+    }
+    var c0 = xf(out, mix(out.sh, out.hip, 0.5));
+    var ox = Math.round(c0.x - SP / 2), oy = Math.round(c0.y - SP / 2);
+    if (!spriteOn) { sprite.style.display = 'block'; spriteOn = true; spritePos = ''; }
+    var pos = ox + ',' + oy;
+    if (pos !== spritePos) { spritePos = pos; sprite.style.transform = 'translate(' + ox + 'px,' + oy + 'px)'; }
+    sctx.setTransform(d, 0, 0, d, 0, 0);
+    sctx.clearRect(0, 0, SP, SP);
+    sctx.translate(-ox, -oy);
+    drawAll(sctx, out);
+
+    var bt = bubbleText();
+    if (bt) {
+      var key = bt.join('|');
+      if (key !== bub.text) {
+        bub.text = key;
+        bubble.innerHTML = bt[0];
+        var b = bubble.querySelector('b');
+        if (b) b.textContent = bt[1];
+        if (bt[2] > 0) bubble.appendChild(document.createTextNode('  +' + bt[2]));
+        bub.w = bubble.offsetWidth;
+      }
+      var top = S.phase === 'top', head = xf(out, out.head);
+      var tx = head.x + 20 * K, ty = top ? head.y - 22 * K : head.y + 2;
+      if (top && S.sub === 'sign') ty = head.y - 2;                 // keep clear of the board
+      if (top || tx + bub.w > W - 4) tx = head.x - 20 * K - bub.w;
+      if (tx < 4) tx = head.x + 20 * K;
+      tx = clamp(tx, 4, W - bub.w - 4);
+      ty = clamp(ty, 4, H - 30);
+      if (!bub.placed) { bub.x = tx; bub.y = ty; bub.placed = true; }
+      bub.x += (tx - bub.x) * follow(9, dt); bub.y += (ty - bub.y) * follow(9, dt);
+      var bp = Math.round(bub.x) + ',' + Math.round(bub.y);
+      if (bp !== bub.pos) { bub.pos = bp; bubble.style.transform = 'translate(' + Math.round(bub.x) + 'px,' + Math.round(bub.y) + 'px)'; }
+      if (!bub.shown) { bubble.classList.add('show'); bub.shown = true; }
+    } else if (bub.shown) {
+      bubble.classList.remove('show'); bub.shown = false; bub.placed = false; bub.pos = '';
+    }
+  }
+
+  /* Tell the app where clicks count: the monkey while it is asking for attention, and every banana. */
+  var lastHit = '', hitClock = 0;
+  function reportHit(dt) {
+    hitClock += dt;
+    if (hitClock < 0.2) return;
+    hitClock = 0;
+    var rects = [];
+    var kind = null, sid = '';
+    if (out) {
+      if (S.phase === 'hang' && goal.sid) { kind = goal.mode; sid = goal.sid; }
+      else if (S.phase === 'top' && S.sub === 'alert' && goal.sid) { kind = 'waiting'; sid = goal.sid; }
+      else if (S.phase === 'top' && S.sub === 'dazed' && goal.sid) { kind = 'error'; sid = goal.sid; }
+      else if (S.phase === 'top' && S.sub === 'sign' && notice) { kind = 'notice'; sid = notice.sid || ''; }
+    }
+    if (kind) {
+      var c0 = xf(out, mix(out.sh, out.hip, 0.5));
+      var x0 = c0.x - 30 * K, y0 = c0.y - 44 * K, x1 = c0.x + 30 * K, y1 = c0.y + 46 * K;
+      if (kind === 'notice') y0 -= 26 * K;
+      if (bub.shown) { x0 = Math.min(x0, bub.x); y0 = Math.min(y0, bub.y); x1 = Math.max(x1, bub.x + bub.w); y1 = Math.max(y1, bub.y + 28); }
+      rects.push({ x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0), sid: sid, kind: kind });
+    }
+    if (bunchShown) {
+      var o = bunchOrigin();
+      bunchList.forEach(function (s, i) {
+        rects.push({ x: Math.round(o.x - (i + 1) * NANA_GAP), y: Math.round(o.y), w: 20, h: 36, sid: s.id, kind: s.state, fruit: true });
+      });
+    }
+    var msg = { action: 'hit', rects: rects };
+    var key = JSON.stringify(msg);
+    if (key !== lastHit) { lastHit = key; if (bridge) bridge.postMessage(msg); }
+  }
+
+  /* Strolling, sitting and sleeping can go on for hours, so they are drawn at a gentle rate; only the
+     short attention routines get a smooth one. */
+  function frameGap() {
+    if (S.blendFrom || parts.length) return 0.016;
+    if (S.phase === 'top') {
+      if (S.sub === 'walk') return 0.04;
+      if (S.sub === 'sleep' || S.sub === 'nap') return 0.14;
+      if (S.sub === 'rest' || S.sub === 'look') return S.variant === 'scratch' ? 0.04 : 0.1;
+      if (S.sub === 'dazed' || S.sub === 'sign' || S.sub === 'eat') return 0.05;
+      return 0.03;
+    }
+    if (S.phase === 'hang' && Hg) return Hg.sub === 'travel' ? 0.02 : Hg.sub === 'rest' ? (Hg.age > 150 ? 0.2 : 0.066) : 0.033;
+    return 0.016;
+  }
+  var running = false, last = 0, acc = 0;
+  function pace() { return (prefs.speed || 1) * skin.pace; }
+  function frame(now) {
+    if ((now - last) / 1000 < frameGap()) { requestAnimationFrame(frame); return; }
+    var dt = Math.min(0.25, (now - last) / 1000);
+    last = now;
+    acc += dt * pace();
+    while (acc >= STEP) { step(STEP); acc -= STEP; }
+    render(dt);
+    reportHit(dt);
+    if (S.phase === 'hidden' && goal.mode === 'none' && !notice && !queue.length && !S.visit) { running = false; render(0); reportHit(1); planVisit(); return; }
+    requestAnimationFrame(frame);
+  }
+  function wake() {
+    if (running) return;
+    running = true; last = performance.now(); acc = 0;
+    requestAnimationFrame(frame);
+  }
+
+  /* Idle life (off unless switched on): with nothing running, the monkey drops by now and then. */
+  var visitTimer = null;
+  function planVisit(soon) {
+    clearTimeout(visitTimer); visitTimer = null;
+    if (!prefs.idle || !active()) return;
+    visitTimer = setTimeout(function () {
+      visitTimer = null;
+      if (running || !prefs.idle || !active()) return;
+      var r = Math.random();
+      S.visit = r < 0.45 ? { kind: 'eat', dur: 9 } : r < 0.75 ? { kind: 'nap', dur: 12 } : { kind: 'look', dur: 5 };
+      wake();
+    }, soon ? 1200 : (4 + Math.random() * 6) * 60 * 1000);
+  }
+  function active() { return prefs.enabled !== false && !(prefs.muteUntil && Date.now() < prefs.muteUntil); }
+
+  function setMode(m, animate) {
+    m = m === 'full' ? 'full' : 'compact';
+    if (m === mode) return;
+    mode = m;
+    cardFrom = { w: card.w, h: card.h }; cardTo = CARD[m];
+    if (animate) cardT = 0; else { cardT = 1; card.w = cardTo.w; card.h = cardTo.h; }
+    layoutFake();
+  }
+  function setPrefs(p) {
+    var was = prefs.idle;
+    for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) prefs[k] = p[k];
+    if (prefs.skin !== skinName) setSkin(prefs.skin);
+    K = clamp(Number(prefs.size) || 1, 0.6, 1.6);
+    if (!prefs.idle) { clearTimeout(visitTimer); visitTimer = null; S.visit = null; }
+    else if (!was && !running) planVisit();
+  }
+  var lastList = [];
+  function apply() {
+    var on = active();
+    setSessions(on ? lastList : []);
+    if (on) scanNotices(); else { queue = []; notice = null; S.visit = null; }
+  }
+
+  window.monkey = {
+    update: function (data) {
+      if (!data) return;
+      if (data.rooms) rooms = data.rooms;
+      if (data.mode) setMode(data.mode, false);
+      if (data.prefs) setPrefs(data.prefs);
+      if (data.limits !== undefined) limits = data.limits;
+      if (data.sessions) lastList = data.sessions;
+      apply();
+      wake();
+    },
+    setMode: function (m, animate) { setMode(m, !!animate); wake(); },
+    hover: function (sid) { if (sid) showTip(sid); else { hoverSid = null; tipEl.classList.remove('show'); } },
+    dismiss: function () { if (notice) { S.subT = S.subDur; wake(); } }
+  };
+
+  /* ---------- plain-browser preview (no app around it) ----------
+     monkey.html#demo=done&mode=compact&room=32&skin=cat&size=1.25      live run
+       demo = working | done | small | big | waiting | error | sleep | notice | limit | multi | idle | cheer
+     monkey.html#strip=done&t0=0&t1=12&n=24                              film strip of n frames */
+  var fake = document.getElementById('fakecard');
+  function layoutFake() {
+    if (bridge) return;
+    var c = CARD[mode];
+    fake.style.display = 'block';
+    fake.style.left = (W - MR - c.w) + 'px'; fake.style.top = MT + 'px';
+    fake.style.width = c.w + 'px'; fake.style.height = c.h + 'px';
+  }
+  var base = Date.now();
+  function script(name, t) {
+    /* A tiny scripted day: what the hooks would report at time t (seconds). */
+    function one(st, extra) {
+      var s = { id: 'demo', state: st, at: base, since: base, project: 'MyProject' };
+      for (var k in (extra || {})) s[k] = extra[k];
+      return s;
+    }
+    var MIN = 60000, lim = null, list;
+    switch (name) {
+      case 'done': list = [t < 5 ? one('working') : one('done', { at: base + 5 * MIN, since: base })]; break;
+      case 'small': list = [t < 4 ? one('working') : one('done', { at: base + 8000, since: base })]; break;
+      case 'big': list = [t < 4 ? one('working') : one('done', { at: base + 23 * MIN, since: base })]; break;
+      case 'waiting': list = [one(t < 4 ? 'working' : t < 9 ? 'waiting' : 'working')]; break;
+      case 'error': list = [one(t < 4 ? 'working' : 'error')]; break;
+      case 'cheer': list = [one(t < 4 ? 'working' : 'seen')]; break;
+      case 'dismiss': list = [t < 1 ? one('working') : t < 12 ? one('done', { at: base + 5 * MIN }) : one('seen')]; break;
+      case 'sleep': list = [t < 14 ? one('working', { at: base - 11 * MIN, since: base - 11 * MIN }) : one('done', { at: base + MIN, since: base - 11 * MIN })]; break;
+      case 'notice': list = [one('working', { ctx: t < 3 ? 62 : 86 })]; break;
+      case 'limit': list = []; lim = { five: { pct: t < 2 ? 70 : 96, resets: 1 }, week: { pct: 40, resets: 2 } }; break;
+      case 'idle': list = []; break;
+      case 'multi':
+        list = [one('working', { id: 'a', project: 'MyProject' }),
+                one(t < 6 ? 'working' : 'done', { id: 'b', project: 'Website', at: base + 3 * MIN }),
+                one(t < 16 ? 'working' : 'waiting', { id: 'c', project: 'Notes' }),
+                one(t < 26 ? 'working' : 'error', { id: 'd', project: 'Server' })];
+        break;
+      default: list = [one('working')];
+    }
+    return { sessions: list, limits: lim };
+  }
+  function param(name, fallback) {
+    var m = new RegExp(name + '=([\\w.]+)').exec(location.hash);
+    return m ? m[1] : fallback;
+  }
+
+  setSkin('monkey');
+  reset();
+  if (bridge) {
+    bridge.postMessage({ action: 'ready' });
+  } else {
+    document.body.style.background = '#8FA3B8';
+    var room = Number(param('room', 400));
+    rooms = { top: room, left: 400, bottom: 400, right: 400 };
+    setMode(param('mode', 'compact'), false);
+    layoutFake();
+    var strip = param('strip', null), demo = param('demo', 'done');
+    setPrefs({ skin: param('skin', 'monkey'), size: Number(param('size', 1)), speed: Number(param('speed', 1)),
+               idle: (strip || demo) === 'idle' });
+    if (strip) {
+      var n = Number(param('n', 24)), t0 = Number(param('t0', 0)), t1 = Number(param('t1', 12));
+      var cols = Number(param('cols', 6)), cell = Number(param('cell', 150)), zoom = Number(param('zoom', 1.6));
+      /* fixed=1 keeps the camera still (right-aligned on the card) instead of following the monkey. */
+      var cellH = Number(param('cellh', cell)), fixed = param('fixed', null), label = param('label', '1') !== '0';
+      var cv = document.getElementById('strip');
+      fake.style.display = 'none';
+      cv.style.display = 'block';
+      cv.width = cols * cell * zoom; cv.height = Math.ceil(n / cols) * cellH * zoom;
+      var g = cv.getContext('2d');
+      g.fillStyle = '#8FA3B8'; g.fillRect(0, 0, cv.width, cv.height);
+      var tNow = 0, k = 0, fed = -1;
+      if (strip === 'idle') S.visit = { kind: param('visit', 'eat'), dur: 9 };
+      for (k = 0; k < n; k++) {
+        var tk = t0 + (t1 - t0) * k / Math.max(1, n - 1);
+        while (tNow < tk) {
+          if (Math.floor(tNow * 4) !== fed) { fed = Math.floor(tNow * 4); var sc = script(strip, tNow); limits = sc.limits; lastList = sc.sessions; apply(); }
+          step(STEP); tNow += STEP;
+        }
+        var gx = (k % cols) * cell * zoom, gy = Math.floor(k / cols) * cellH * zoom;
+        g.save();
+        g.beginPath(); g.rect(gx, gy, cell * zoom, cellH * zoom); g.clip();
+        g.translate(gx, gy); g.scale(zoom, zoom);
+        var fc = out ? xf(out, mix(out.sh, out.hip, 0.5)) : V(W - MR - 60, MT);
+        if (fixed) g.translate(cell - W, 0); else g.translate(cell / 2 - fc.x, cellH / 2 - fc.y);
+        var cd = CARD[mode];
+        g.fillStyle = '#1F3BFF';
+        g.beginPath(); g.roundRect(W - MR - cd.w, MT, cd.w, cd.h, 14); g.fill();
+        if (out) drawAll(g, out);
+        var bt = out && param('bubble', '1') !== '0' && bubbleText();
+        if (bt) {                                                     // the speech bubble, drawn by hand
+          var words = bt[0].replace('<b></b>', bt[1]).replace(/<[^>]+>/g, '');
+          g.font = '700 12px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
+          var bw = g.measureText(words).width + 22, hd = xf(out, out.head), onTop = S.phase === 'top';
+          var bx = onTop ? hd.x - 20 * K - bw : hd.x + 20 * K, by = onTop ? hd.y - (S.sub === 'sign' ? 2 : 22 * K) : hd.y + 2;
+          if (bx + bw > W - 4) bx = hd.x - 20 * K - bw;
+          bx = clamp(bx, W - cell + 4, W - bw - 4);
+          g.beginPath(); g.roundRect(bx, by, bw, 25, 12);
+          g.fillStyle = '#FFFDF8'; g.fill(); g.strokeStyle = '#3F2413'; g.lineWidth = 1.5; g.stroke();
+          g.fillStyle = '#3A2212'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(words, bx + 11, by + 13);
+          g.textBaseline = 'alphabetic';
+        }
+        g.restore();
+        g.fillStyle = '#000'; g.font = '11px Menlo'; g.textAlign = 'left';
+        if (label) g.fillText(tk.toFixed(2) + 's ' + S.phase + (S.phase === 'top' ? '/' + S.sub : S.phase === 'hang' && Hg ? '/' + Hg.sub : ''), gx + 4, gy + 12);
+        if (label) { g.strokeStyle = 'rgba(0,0,0,.25)'; g.strokeRect(gx, gy, cell * zoom, cellH * zoom); }
+      }
+      bunchEl.style.display = 'none';
+    } else {
+      var start = performance.now();
+      var feed = function () { var sc = script(demo, (performance.now() - start) / 1000); window.monkey.update({ sessions: sc.sessions, limits: sc.limits }); };
+      setInterval(feed, 250);
+      feed();
+      if (demo === 'idle') planVisit(true);
+      /* In the preview, hovering and clicking the bananas works without the app. */
+      bunchEl.addEventListener('mouseover', function (ev) {
+        var el = ev.target.closest('.nana'); if (!el) return;
+        var i = Array.prototype.indexOf.call(bunchEl.children, el);
+        if (bunchList[i]) showTip(bunchList[i].id);
+      });
+      bunchEl.addEventListener('mouseleave', function () { window.monkey.hover(null); });
+    }
+  }
+})();
+</script>
+</body>
+</html>

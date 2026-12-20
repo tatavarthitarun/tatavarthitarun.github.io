@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarun Tatavarthi, Android and applied AI engineer</title>
+<meta name="description" content="Android engineer for 8 years, at Infor and Makers Hive. Now building AI tools. Looking for Applied AI and Forward Deployed roles.">
+<meta property="og:title" content="Tarun Tatavarthi, Android and applied AI engineer">
+<meta property="og:description" content="Android engineer for 8 years. Now I build AI tools. Try them in your browser.">
+<meta property="og:url" content="https://tatavarthitarun.github.io/">
+<meta property="og:image" content="https://tatavarthitarun.github.io/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230E5847'/%3E%3Cpath d='M7 8h18v5h-6v12h-6V13H7z' fill='%23FFB81C'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: Anek; src: url(data:font/woff2;base64,{{LATIN}}) format('woff2'); font-weight: 100 800; font-stretch: 75% 125%; }
+@font-face { font-family: AnekTelugu; src: url(data:font/woff2;base64,{{TELUGU}}) format('woff2'); font-weight: 100 800; font-stretch: 75% 125%; }
+:root {
+  --desk: #B5D0D9; --desk-line: #A6C4CE; --ink: #14213D; --mat: #0E5847; --mat-line: #1D6B59; --mat-ink: #DDF3DF;
+  --red: #C92A24; --gold: #FFB81C; --steel: #DCE1E4; --screen: #F7FAFB; --meter: #D97700;
+}
+* { box-sizing: border-box; margin: 0; }
+.bar { position: sticky; top: 0; z-index: 20; background: var(--ink); color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 0 max(44px, calc((100vw - 1392px) / 2)); height: 54px; font-weight: 600; }
+.bar a { text-decoration: none; padding: 12px 0 8px; } .bar nav { display: flex; gap: 30px; } .bar a:hover, .bar a[aria-current] { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.bar :focus-visible { outline-color: var(--gold); }
+[id] { scroll-margin-top: 74px; } .strip { scroll-margin-top: 0; }
+.hush { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body { font: 400 18px/1.45 Anek, AnekTelugu, system-ui, sans-serif; color: var(--ink); background: var(--desk);
+  background-image: repeating-linear-gradient(91deg, transparent 0 46px, var(--desk-line) 46px 47px, transparent 47px 113px); overflow-x: clip; }
+a { color: inherit; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.desk { position: relative; max-width: 1480px; min-height: calc(100vh - 54px); margin: 0 auto; padding: 30px 44px 28px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); grid-template-rows: 1fr auto; gap: 28px 84px; }
+
+/* cutting mat */
+.mat { position: relative; background-color: var(--mat); color: var(--mat-ink); border-radius: 14px; padding: 48px 44px 40px;
+  background-image: linear-gradient(var(--mat-line) 1px, transparent 1px), linear-gradient(90deg, var(--mat-line) 1px, transparent 1px);
+  background-size: 32px 32px; background-position: 12px 12px; box-shadow: 0 2px 0 #083C30, 0 10px 18px rgba(20, 50, 70, .28);
+  display: flex; flex-direction: column; justify-content: center; }
+.mat::after { content: ''; position: absolute; inset: 11px; border: 1.5px solid #7FB59F; border-radius: 4px; pointer-events: none; }
+.mat > * { position: relative; z-index: 1; }
+.mat :focus-visible { outline-color: var(--gold); }
+h1 { font-size: clamp(64px, 8.6vw, 138px); font-weight: 800; font-stretch: 75%; line-height: .84; letter-spacing: -.015em; }
+h1 span { display: block; }
+.telugu { font: 600 30px/1.3 AnekTelugu, sans-serif; color: var(--gold); margin-bottom: 14px; }
+.say { font-size: clamp(22px, 2vw, 29px); line-height: 1.22; font-weight: 600; max-width: 22ch; margin-top: 24px; }
+.who { max-width: 46ch; margin-top: 12px; }
+.go { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-top: 26px; font-weight: 600; }
+.go a { padding: 8px 0; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+.go .mail { background: var(--gold); color: var(--ink); text-decoration: none; padding: 14px 20px 8px; border-radius: 4px; transform: rotate(-1.2deg); box-shadow: 0 2px 3px rgba(0, 0, 0, .3); }
+.go .mail:hover { transform: none; }
+
+/* laptop */
+.side { display: flex; flex-direction: column; justify-content: center; padding: 76px 0 60px; min-width: 0; }
+.laptop, .meter { position: relative; }
+.lid { background: #1B2230; border-radius: 16px 16px 0 0; padding: 13px 13px 15px; }
+.screen { background: #4A7C95; border-radius: 5px; aspect-ratio: 1.86; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: #fff; }
+.screen p { font-size: clamp(30px, 3.4vw, 52px); line-height: 1.02; font-weight: 800; font-stretch: 78%; } .screen span { font-size: 38px; margin-top: 12px; }
+.note { background: var(--screen); border: 13px solid #1B2230; border-radius: 16px 16px 0 0; min-height: 300px; display: flex; flex-direction: column; }
+.pick { display: flex; flex-wrap: wrap; gap: 6px; padding: 16px 16px 0; }
+.pick button { padding: 7px 12px 2px; border-radius: 99px; background: #E1EAED; font-size: 16px; font-weight: 500; }
+.pick button[aria-pressed=true] { background: var(--ink); color: #fff; }
+.text { flex: 1; padding: 18px; font-size: 25px; line-height: 1.38; min-height: 128px; }
+.text .w { transition: opacity .3s, color .3s; }
+.text .cut { color: var(--red); text-decoration: line-through; text-decoration-thickness: 2px; }
+.text .final { font-weight: 600; }
+.text .ask { color: #4A5B70; }
+.pill { display: flex; align-items: center; gap: 10px; margin: 0 14px 14px; min-height: 36px; font-size: 16px; color: #43536A; }
+.bars { display: none; gap: 3px; align-items: center; background: var(--ink); border-radius: 99px; height: 32px; padding: 0 14px; }
+.on .bars { display: flex; }
+.bars i { width: 3px; height: 18px; border-radius: 2px; background: var(--gold); transform: scaleY(.25); animation: voice .5s ease-in-out infinite alternate; }
+.bars i:nth-child(2n) { animation-duration: .37s; } .bars i:nth-child(3n) { animation-duration: .62s; }
+@keyframes voice { to { transform: scaleY(1); } }
+.perch { padding: 104px 16px 132px 84px; }
+.meter { background: var(--meter); color: #1C0F00; border-radius: 14px; padding: 22px 24px 18px; max-width: 440px; font-size: 18px; box-shadow: 0 10px 20px rgba(20, 50, 70, .25); }
+.meter strong { display: block; font-size: 58px; line-height: 1; font-weight: 800; font-stretch: 78%; margin-top: 6px; }
+.track { display: block; height: 10px; border-radius: 5px; background: #F4B562; margin: 8px 0 12px; } .track i { display: block; width: 42%; height: 100%; border-radius: 5px; background: #1C0F00; }
+.meter p { font-weight: 600; min-height: 27px; }
+#set .btn { background: #D6E6EB; color: var(--ink); } #set .btn[aria-pressed=true] { background: var(--ink); color: #fff; }
+.deck { background: linear-gradient(#C9D0D5, #B4BDC3); border-radius: 3px 3px 18px 18px; padding: 13px 4.5% 18px; box-shadow: 0 3px 0 #8E99A0, 0 14px 22px rgba(20, 50, 70, .3); }
+.row { display: flex; gap: 5px; margin-bottom: 5px; }
+.row i { flex: 1; height: 24px; border-radius: 4px; background: #232B3A; }
+.row i.l { flex: 1.7; } .row i.s { flex: 4.2; } .last i { height: 50px; }
+.talk { flex: 4.4; min-width: 138px; height: 50px; border-radius: 6px; background: var(--gold); font-weight: 700; font-size: 18px; line-height: 1; padding-top: 8px; box-shadow: 0 4px 0 #B47B00; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.talk.down { transform: translateY(4px); box-shadow: none; }
+.monkey { position: absolute; border: 0; pointer-events: none; background: transparent; z-index: 5; color-scheme: normal; }
+
+/* ruler: the career, to scale, 2018 to 2027 */
+.ruler { grid-column: 1 / -1; position: relative; background: linear-gradient(#EEF1F3, var(--steel) 45%, #C6CDD1); border-radius: 4px; box-shadow: 0 1px 0 #9AA5AB, 0 7px 10px rgba(20, 50, 70, .25); padding: 9px 22px 0; }
+.ruler h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.scale { position: relative; height: 106px; list-style: none; padding: 0; }
+.job { position: absolute; left: calc((var(--a) - 2018) / 9 * 100%); width: calc((var(--b) - var(--a)) / 9 * 100%); top: 0; height: 34px; padding: 10px 10px 0; line-height: 1.2; font-weight: 600; font-size: 17px; white-space: nowrap; background: var(--ink); color: #fff; border-radius: 3px; }
+.job a { color: inherit; text-decoration: none; display: block; } .job a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.job.ai { top: 38px; height: 28px; padding-top: 7px; background: var(--red); }
+.ticks { position: absolute; inset: auto 22px 0; height: 34px; display: flex; pointer-events: none; }
+.ticks span { flex: 1; border-left: 2px solid var(--ink); padding: 11px 0 0 6px; line-height: 1; font-weight: 500; font-size: 16px;
+  background: repeating-linear-gradient(90deg, #5A6675 0 1px, transparent 1px calc(100% / 12)) 0 100% / 100% 9px no-repeat; }
+
+/* things lying around */
+.pen { position: absolute; left: 50%; top: 9%; width: 20px; height: 250px; transform: translateX(-62px) rotate(7deg); filter: drop-shadow(5px 6px 4px rgba(20, 50, 70, .3)); z-index: 2; pointer-events: none; }
+.mat > .chai { position: absolute; right: 36px; bottom: 36px; width: 104px; filter: drop-shadow(4px 6px 5px rgba(20, 50, 70, .3)); pointer-events: none; }
+
+@media (min-width: 981px) and (max-height: 800px) {
+  .desk { padding-top: 22px; padding-bottom: 20px; gap: 16px 84px; }
+  .side { padding: 66px 0 20px; } .mat { padding-top: 34px; padding-bottom: 30px; }
+  h1 { font-size: clamp(64px, 7.4vw, 112px); } .laptop .row:nth-child(2) { display: none; } .screen { aspect-ratio: 2.1; }
+}
+@media (max-width: 980px) {
+  .desk { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding: 18px 16px 28px; gap: 22px; }
+  .mat { padding: 40px 30px 34px; } h1 { font-size: clamp(62px, 20vw, 130px); }
+  .side { order: 3; padding: 62px 0 8px; } .pen, .mat > .chai { display: none; }
+  .ruler { padding-inline: 12px; } .ticks { inset-inline: 12px; } .ticks span { padding-left: 3px; font-size: 14px; }
+}
+@media (max-width: 620px) {
+  .more { display: none; } .job { font-size: 15px; } .job.ai { left: auto; right: 0; width: auto; }
+  .row i.o { display: none; }
+}
+
+/* ---------- further down the desk ---------- */
+.strip { max-width: 1480px; margin: 0 auto; padding: 84px 44px 0; }
+.strip h2 { font-size: clamp(40px, 5vw, 76px); font-weight: 800; font-stretch: 75%; line-height: .95; letter-spacing: -.01em; }
+.strip h2, .strip p, .say { text-wrap: pretty; }
+.strip .lead { font-size: 21px; max-width: 52ch; margin-top: 10px; }
+.paper { background: #FCFDFD; border-radius: 3px; box-shadow: 0 1px 2px rgba(20, 50, 70, .3), 0 12px 22px rgba(20, 50, 70, .2); }
+.btn { background: var(--ink); color: #fff; font-weight: 600; border-radius: 6px; padding: 14px 20px 9px; line-height: 1.2; }
+.btn:hover { background: #24365E; } .btn:disabled { opacity: .55; cursor: default; }
+.btn.plain { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 5px; padding-inline: 8px; }
+.btn.plain:hover { text-decoration-thickness: 3px; }
+
+/* the work folder: one place, one layout for every project */
+.folder { margin-top: 30px; }
+.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.tabs button { text-align: left; padding: 16px 18px 12px; background: #D6E6EB; border-radius: 10px 10px 0 0; line-height: 1.2; }
+.tabs b { display: block; font-size: 20px; } .tabs button:hover { background: #E9F2F5; }
+.tabs button[aria-selected=true] { background: #FCFDFD; box-shadow: inset 0 6px 0 var(--gold); }
+.inside { border-radius: 0 0 8px 8px; padding: 42px 44px 40px; }
+.project { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 60px; align-items: start; min-height: 600px; outline: none; } .project[hidden] { display: none; }
+.about h3 { font-size: 42px; line-height: 1; font-weight: 800; font-stretch: 78%; }
+.about .what { font-size: 23px; line-height: 1.28; font-weight: 600; margin: 12px 0 24px; } .about h4 { font-size: 18px; margin-top: 18px; } .about p { max-width: 46ch; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 22px; font-weight: 700; } .links a { text-underline-offset: 5px; padding: 6px 0; }
+.try { font-size: 21px; font-weight: 600; margin-bottom: 18px; }
+.mini { max-width: 640px; } .other { font-size: 32px; font-weight: 800; font-stretch: 80%; margin-top: 64px; }
+.bench { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 34px; align-items: start; }
+.phone { position: relative; background: #10151F; border-radius: 38px; padding: 12px; box-shadow: 0 3px 0 #000, 0 16px 24px rgba(20, 50, 70, .35); }
+.app { background: #FFF6F0; border-radius: 28px; height: 440px; display: flex; flex-direction: column; align-items: center; padding: 34px 20px 30px; text-align: center; }
+.app .phase { font-size: 24px; font-weight: 700; margin-top: 44px; }
+.app .time { font-size: 78px; font-weight: 800; font-stretch: 80%; line-height: 1; font-variant-numeric: tabular-nums; margin-top: 12px; }
+.app .ctl { margin-top: auto; display: flex; gap: 10px; width: 100%; }
+.app .ctl button { flex: 1; background: var(--red); color: #fff; border-radius: 99px; font-weight: 700; padding: 18px 6px 12px; line-height: 1.1; }
+.app .ctl button + button { background: #F0D9CE; color: var(--ink); }
+.finger { position: absolute; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: rgba(20, 33, 61, .35); border: 3px solid #fff; left: 50%; top: 45%; opacity: 0; transition: left .45s, top .45s, opacity .2s, transform .15s; pointer-events: none; }
+.finger.show { opacity: 1; } .finger.tap { transform: scale(.7); }
+.code { background: #10203A; color: #DDE8F5; border-radius: 8px; padding: 22px 24px; min-height: 384px; box-shadow: 0 12px 22px rgba(20, 50, 70, .28); }
+.code pre { font: 500 13.5px/1.65 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.code .c { color: #93A8C4; } .code .k { color: #FFB81C; } .code .ok { color: #7FE0A8; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.small { font-size: 17px; max-width: 68ch; margin-top: 12px; }
+
+.sheet { max-width: 1120px; margin-top: 30px; padding: 14px 46px 34px; transform: rotate(-.35deg); }
+.stint { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 6px 36px; padding: 28px 0 24px; border-bottom: 1px solid #C9D6DB; scroll-margin-top: 20px; }
+.stint:last-child { border: 0; padding-bottom: 0; }
+.stint h3 { font-size: 27px; line-height: 1.15; } .stint p { max-width: 66ch; margin-top: 8px; } .when { font-weight: 600; padding-top: 4px; }
+
+#book { display: block; width: 100%; max-width: 640px; aspect-ratio: 640 / 560; cursor: grab; border-radius: 6px; } #book.grab { cursor: grabbing; }
+.score { font-size: 21px; font-weight: 700; padding: 6px 0 0 10px; }
+
+.shelf { list-style: none; padding: 0; margin-top: 14px; border-top: 3px solid var(--ink); }
+.shelf li { display: grid; grid-template-columns: 250px minmax(0, 1fr) auto; gap: 4px 36px; align-items: baseline; padding: 20px 0 14px; border-bottom: 1px solid #7C9AA6; }
+.shelf h3 { font-size: 26px; line-height: 1.1; font-stretch: 85%; } .shelf p { max-width: 62ch; }
+.shelf div { display: flex; gap: 18px; font-weight: 600; } .shelf a { text-underline-offset: 4px; padding: 4px 0; }
+
+.post { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 34px; align-items: start; }
+.box { position: relative; border-radius: 8px; overflow: hidden; box-shadow: 0 14px 24px rgba(20, 50, 70, .35); display: block; width: 100%; padding: 0; }
+.box img { display: block; width: 100%; height: auto; }
+.slot { position: absolute; left: 33.6%; width: 32.2%; top: 51.2%; height: 30%; overflow: hidden; pointer-events: none; }
+.env { position: absolute; inset: 0 0 auto; aspect-ratio: 1.55; background: #FBF6E9; transform: translateY(-105%); transition: transform .9s cubic-bezier(.3, 1.2, .5, 1); box-shadow: 0 5px 10px rgba(60, 10, 0, .5);
+  background-image: linear-gradient(32deg, transparent 49.4%, #D3C7AA 49.5% 50.5%, transparent 50.6%), linear-gradient(-32deg, transparent 49.4%, #D3C7AA 49.5% 50.5%, transparent 50.6%); background-size: 50% 100%; background-repeat: no-repeat; background-position: 0 0, 100% 0; }
+.open .env { transform: none; } .box:hover .env { transform: translateY(-78%); } .open .box:hover .env { transform: none; }
+#contact { padding-bottom: 90px; }
+.reach { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 24px; font-weight: 700; font-size: 21px; } .reach a { text-underline-offset: 5px; padding: 6px 0; } .reach .mail { background: var(--gold); text-decoration: none; padding: 15px 22px 10px; border-radius: 4px; }
+.letter { margin-top: 60px; padding: 28px 30px 20px; border-top: 8px solid; border-image: repeating-linear-gradient(115deg, var(--red) 0 18px, #fff 18px 30px, #1F4FC4 30px 48px, #fff 48px 60px) 8; transform-origin: top; animation: unfold .5s .45s cubic-bezier(.3, 1, .4, 1) both; }
+@keyframes unfold { from { transform: perspective(900px) rotateX(-80deg); opacity: 0; } }
+.letter p { font-size: 20px; margin-bottom: 12px; }
+footer { max-width: 1480px; margin: 0 auto; padding: 22px 44px 34px; border-top: 1px solid #7C9AA6; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 30px; }
+
+@media (max-width: 980px) {
+  .bar { padding: 0 16px; } .bar nav { gap: 18px; }
+  .strip { padding: 64px 16px 0; } .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tabs button { border-radius: 6px; padding: 13px 14px 8px; } .tabs button:last-child { grid-column: 1 / -1; }
+  .tabs button[aria-selected=true] { background: var(--gold); box-shadow: none; } .tabs b { font-size: 18px; }
+  .inside { margin-top: 10px; border-radius: 8px; padding: 28px 18px 26px; } .project { grid-template-columns: minmax(0, 1fr); gap: 30px; min-height: 0; }
+  .demo { border-top: 2px dashed #B9C8CE; padding-top: 24px; }
+  .sheet { padding: 4px 22px 26px; transform: none; } .stint { grid-template-columns: minmax(0, 1fr); }
+  .shelf li { grid-template-columns: minmax(0, 1fr); } .code { padding: 18px 16px; } footer { padding-inline: 16px; }
+}
+@media (max-width: 760px) {
+  .bench, .post { grid-template-columns: minmax(0, 1fr); gap: 22px; } .phone { width: 250px; margin: 0 auto; } .box { max-width: 280px; margin: 0 auto; } .letter { margin-top: 0; }
+  .perch { padding: 100px 0 128px 34px; } .code { min-height: 340px; } .text { font-size: 22px; } .bar .me { font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .bars i { transform: scaleY(.7); } }
+</style>
+</head>
+<body>
+<header class="bar"><a class="me" href="#top">Tarun Tatavarthi</a><nav aria-label="Main"><a href="#work">Work</a><a href="#experience">Experience</a><a href="#contact">Contact</a></nav></header>
+<main>
+<div class="desk" id="top">
+  <section class="mat">
+    <p class="telugu" lang="te">తరుణ్</p>
+    <h1><span>Tarun</span><span>Tatavarthi</span></h1>
+    <p class="say">Android engineer for 8&nbsp;years. Now I build AI tools.</p>
+    <p class="who">I have worked at Infor and Makers Hive. I am looking for Applied AI and Forward Deployed Engineer roles. Based in Hyderabad, open to relocation.</p>
+    <div class="go"><a class="mail" href="#work">See my work</a><a href="#experience">Experience</a><a href="mailto:tatavarthitarun@gmail.com">Email me</a></div>
+    <svg class="chai" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#FBFCFC"/><circle cx="50" cy="50" r="43" fill="none" stroke="#C92A24" stroke-width="2"/><circle cx="50" cy="50" r="29" fill="#E8EEF0"/><circle cx="50" cy="50" r="25" fill="#B9733A"/><path d="M33 44q8-13 22-12" fill="none" stroke="#D99A62" stroke-width="3" stroke-linecap="round"/></svg>
+  </section>
+  <div class="side" aria-hidden="true">
+    <div class="laptop" id="laptop">
+      <div class="lid"><div class="screen"><p>Built with heart.<br>Rise with purpose.</p><span>❤️🎈</span></div></div>
+      <div class="deck"><div class="row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="row"><i></i><i></i><i></i><i class="s"></i><i></i><i></i><i></i></div></div>
+    </div>
+  </div>
+  <section class="ruler">
+    <h2>Experience</h2>
+    <ol class="scale">
+      <li class="job mh" style="--a:2018.25;--b:2021.16"><a href="#makers">Makers Hive<span class="more">, Android</span></a></li>
+      <li class="job" style="--a:2021.83;--b:2026.9"><a href="#infor">Infor<span class="more">, Senior Android Engineer</span></a></li>
+      <li class="job ai" style="--a:2026;--b:2026.97">AI agents</li>
+    </ol>
+    <div class="ticks" aria-hidden="true"><span>2018</span><span>2019</span><span>2020</span><span>2021</span><span>2022</span><span>2023</span><span>2024</span><span>2025</span><span>2026</span></div>
+  </section>
+
+  <svg class="pen" viewBox="0 0 20 250" aria-hidden="true"><path d="M3 34h14v176H3z" fill="#1F4FC4"/><path d="M3 34h5v176H3z" fill="#4A78E6"/><path d="M4 8q6-8 12 0v26H4z" fill="#173C98"/><path d="M14 12h4v62h-4z" fill="#DCE1E4"/><path d="M3 210h14l-5 30H8z" fill="#E9DFC4"/><path d="M8 240h4l-2 9z" fill="#14213D"/></svg>
+</div>
+
+<section class="strip" id="work">
+  <h2>What I built</h2>
+  <p class="lead">Pick a project. You can try each one right here.</p>
+  <div class="folder">
+    <div class="tabs" role="tablist" aria-label="Projects"><button role="tab" id="tab-agent" aria-controls="agent"><b>Android UI Test Agent</b><span>Writes app tests</span></button><button role="tab" id="tab-kehdo" aria-controls="kehdo"><b>KehDo</b><span>Voice typing</span></button><button role="tab" id="tab-claudemeter" aria-controls="claudemeter"><b>ClaudeMeter</b><span>AI usage meter</span></button><button role="tab" id="tab-laldabba" aria-controls="laldabba"><b>Lal Dabba</b><span>Letters and old songs</span></button><button role="tab" id="tab-lastbench" aria-controls="lastbench"><b>Last Bench</b><span>Daily flick game</span></button></div>
+    <div class="inside paper">
+    <article class="project" id="agent" role="tabpanel" aria-labelledby="tab-agent" tabindex="-1">
+      <div class="about">
+        <h3>Android UI Test Agent</h3>
+        <p class="what">An AI agent that uses an Android app like a person would, then writes the tests for it.</p>
+        <h4>The problem it solves</h4><p>Checking an app by hand before every release is slow, and writing the tests is the job nobody gets to.</p>
+        <h4>What I did</h4><p>Designed the agent to read both the source code and the live screen. Its first run on my own app wrote 11 UI tests and 5 unit tests, with about 70% coverage. The finished tests run without AI.</p>
+        <div class="links"><a href="https://github.com/tatavarthitarun/claude-skills">Code</a></div>
+      </div>
+      <div class="demo">
+        <p class="try">Watch it work, or tap the phone yourself.</p>
+        <div class="bench">
+    <div class="phone" id="phone"><div class="app">
+      <div>Interval walking</div><div class="phase" id="phase"></div><div class="time" id="time"></div><div class="ctl" id="ctl"></div>
+    </div><span class="finger" id="finger" aria-hidden="true"></span></div>
+          <div><div class="code"><pre id="code" aria-label="Generated test"></pre></div>
+          <div class="acts"><button class="btn" id="drive">Run the agent</button><button class="btn plain" id="wipe">Start over</button></div></div>
+        </div>
+        <p class="small">Replay of a test it wrote for my walking app, shortened.</p>
+      </div>
+    </article>
+    <article class="project" id="kehdo" role="tabpanel" aria-labelledby="tab-kehdo" tabindex="-1">
+      <div class="about">
+        <h3>KehDo</h3>
+        <p class="what">Voice typing for Mac. Hold a key, speak, and clean text appears wherever you are typing.</p>
+        <h4>The problem it solves</h4><p>Dictation often types every "um" and every change of mind, and gets lost when people mix Hindi and English.</p>
+        <h4>What I did</h4><p>Designed the app, picked the speech and cleanup models, and set up 61 test cases. A change that makes the results worse does not get released.</p>
+        <div class="links"><a href="https://tatavarthitarun.github.io/KehDo/explainer.html">How it works</a><a href="https://github.com/tatavarthitarun/KehDo">Code</a></div>
+      </div>
+      <div class="demo">
+        <p class="try">Pick a sentence, then hold the yellow key.</p>
+        <div class="mini">
+          <div class="note" id="note">
+            <div class="pick" id="pick" role="group" aria-label="Sentence"></div>
+            <div class="text" id="text"></div>
+            <div class="pill"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="hint"></span></div>
+            <p id="live" class="hush" role="status"></p>
+          </div>
+          <div class="deck">
+        <div class="row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="l"></i></div>
+        <div class="row" aria-hidden="true"><i class="l"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="row last"><i class="o" aria-hidden="true"></i><i class="o" aria-hidden="true"></i><i aria-hidden="true"></i><i class="s" aria-hidden="true"></i><i aria-hidden="true"></i><button class="talk" id="talk">Hold to talk</button><i class="o" aria-hidden="true"></i></div>
+      </div>
+        </div>
+        <p class="small">Scripted demo. The real app listens to your mic.</p>
+      </div>
+    </article>
+    <article class="project" id="claudemeter" role="tabpanel" aria-labelledby="tab-claudemeter" tabindex="-1">
+      <div class="about">
+        <h3>ClaudeMeter</h3>
+        <p class="what">A small Mac window that shows how much of your AI coding limit is used, with a monkey that tells you when the AI has finished.</p>
+        <h4>The problem it solves</h4><p>AI coding tools can work for minutes. You switch to another window and miss the moment they are done or need you.</p>
+        <h4>What I did</h4><p>Built it as a native Mac app. The monkey is not a video: its walk, climb and swing are worked out live in code. I use it every day.</p>
+        <div class="links"><a href="https://tatavarthitarun.github.io/ClaudeMeter/">Live page</a><a href="https://github.com/tatavarthitarun/ClaudeMeter">Code</a></div>
+      </div>
+      <div class="demo">
+        <p class="try">Tell the monkey what the AI is doing.</p>
+        <div class="acts" id="set" role="group" aria-label="What the AI is doing"><button class="btn" data-s="working">Still working</button><button class="btn" data-s="waiting">Needs an answer</button><button class="btn" data-s="done">Finished</button></div>
+        <div class="perch"><div class="meter" id="meter"><span>5-hour limit</span><strong>42% used</strong><span class="track"><i></i></span><p id="mood" role="status"></p></div></div>
+        <p class="small">Demo numbers. The real one reads your own usage.</p>
+      </div>
+    </article>
+    <article class="project" id="laldabba" role="tabpanel" aria-labelledby="tab-laldabba" tabindex="-1">
+      <div class="about">
+        <h3>Lal Dabba</h3>
+        <p class="what">A painted Hyderabad chai stall on the web. Listen to old songs and post a letter to someone you love.</p>
+        <h4>The problem it solves</h4><p>Messages are quick to send and quick to forget. A letter is something people keep.</p>
+        <h4>What I did</h4><p>The idea, the product decisions and the look are mine. The code was built with Claude Code.</p>
+        <div class="links"><a href="https://laldabba.com">Visit the stall</a></div>
+      </div>
+      <div class="demo">
+        <p class="try">Tap the post box.</p>
+        <div class="post" id="post">
+          <button class="box" id="box" aria-expanded="false" aria-controls="letter"><img src="data:image/webp;base64,{{POSTBOX}}" width="720" height="1080" alt="Open the red post box"><span class="slot" aria-hidden="true"><span class="env"></span></span></button>
+          <div class="letter paper" id="letter" hidden>
+            <p>Dear you,</p>
+            <p>The chai is hot and an old song is playing. I had something to say that would not fit in a message, so I posted a letter.</p>
+            <p>Is there someone you have been meaning to write to?</p>
+            <p>From the chai stall</p>
+          </div>
+        </div>
+        <p class="small">A sample letter. On the real site you write your own.</p>
+      </div>
+    </article>
+    <article class="project" id="lastbench" role="tabpanel" aria-labelledby="tab-lastbench" tabindex="-1">
+      <div class="about">
+        <h3>Last Bench</h3>
+        <p class="what">A daily flick game made for Reddit, played on a maths textbook.</p>
+        <h4>The problem it solves</h4><p>A boring maths class. It is the game we played on the last bench, made for your phone.</p>
+        <h4>What I did</h4><p>Came up with the game, its flick feel and a new classroom for each day of the week, each from a different country. Built with Claude Code.</p>
+        <div class="links"><a href="https://github.com/tatavarthitarun/LastBench">Code</a></div>
+      </div>
+      <div class="demo">
+        <p class="try">Pull the pen back and let go. Knock the other two off the book in three flicks.</p>
+        <canvas id="book" tabindex="0" role="application" aria-label="Flick game. Left and right arrows aim, up and down change power, Space flicks."></canvas>
+        <div class="acts"><button class="btn" id="again">New page</button><p class="score" id="score" role="status"></p></div>
+      </div>
+    </article>
+    </div>
+  </div>
+  <h3 class="other">Other projects</h3>
+  <ul class="shelf">
+    <li><h3>MoneyMind</h3><p>An AI money agent with 10 tools and a reasoning loop written from scratch. First version built in a single day.</p><div><a href="https://moneymind-13569.web.app">Try it</a></div></li>
+    <li><h3>PTEPrep</h3><p>AI coach for the PTE Academic UKVI English test. Marks speaking and writing, teaches in Telugu first. Invite-only.</p><div><a href="https://github.com/tatavarthitarun/PTEPrep">Code</a></div></li>
+    <li><h3>IWT</h3><p>Interval walking timer for Android, with more than 1,000 installs and no marketing.</p><div><a href="https://play.google.com/store/apps/details?id=com.tatav.iwt">Google Play</a><a href="https://github.com/tatavarthitarun/IWT">Code</a></div></li>
+    <li><h3>NowSecure MCP Server</h3><p>Lets an AI assistant pull mobile security findings and make a clean PDF report.</p><div><a href="https://www.npmjs.com/package/nowsecure-mcp-server">npm</a><a href="https://github.com/tatavarthitarun/nowsecure-mcp-server">Code</a></div></li>
+    <li><h3>Run30</h3><p>A 30-day running tracker that checks your workout screenshot with AI.</p><div><a href="https://github.com/tatavarthitarun/Run30">Code</a></div></li>
+    <li><h3>TV Curfew and TV Clock</h3><p>Two small Android TV apps for my family: one switches the TV off at night, one keeps the time on screen.</p><div><a href="https://github.com/tatavarthitarun/tv-curfew">Curfew</a><a href="https://github.com/tatavarthitarun/tv-overlay-clock">Clock</a></div></li>
+  </ul>
+</section>
+
+<section class="strip" id="experience">
+  <h2>Experience</h2>
+  <div class="sheet paper">
+    <article class="stint" id="infor"><div class="when">Nov 2021 to Nov 2026</div><div><h3>Infor, Senior Android Engineer</h3>
+      <p>Worked on enterprise Android apps. Took crash-free users from 80% to 99.5%, built a fully server-driven app whose screens change without a release, and led Android publishing.</p>
+      <p>Ran more than 50 technical interviews and mentored three new engineers until they shipped on their own.</p></div></article>
+    <article class="stint"><div class="when">Oct 2026</div><div><h3>Google Agent Hackathon, 3rd place</h3><p>My first hackathon win.</p></div></article>
+    <article class="stint" id="makers"><div class="when">Apr 2018 to Feb 2021</div><div><h3>Makers Hive, Android Developer</h3>
+      <p>Built KalAssist, the companion app for an electric prosthetic hand. It talks to the hand over Bluetooth and is mostly pictures, so people can use it without reading. Cut the app from 35 MB to 15 MB.</p></div></article>
+    <article class="stint"><div class="when">2015 to 2018</div><div><h3>Bhavan's Vivekananda College, BCA</h3>
+      <p>Batch topper. Taught Android to more than 80 students, and the college made a title for it: TechnoMent.</p></div></article>
+  </div>
+</section>
+
+<section class="strip" id="contact">
+  <h2>Contact</h2>
+  <p class="lead">Hiring for an Applied AI or Forward Deployed role, or have a problem you want solved? Write to me.</p>
+  <div class="reach"><a class="mail" href="mailto:tatavarthitarun@gmail.com">tatavarthitarun@gmail.com</a><a href="https://www.linkedin.com/in/tatav/">LinkedIn</a><a href="https://github.com/tatavarthitarun">GitHub</a></div>
+</section>
+</main>
+<footer><span>Built with heart. Rise with purpose. ❤️🎈</span><span>Built with Claude Code on Mac</span></footer>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- the monkey: ClaudeMeter's own page in a see-through frame around its perch ---------- */
+  var MONKEY = {{MONKEY}};
+  var M = { t: 100, r: 16, b: 140, l: 90 };
+  function monkeyOn(host) {
+    var me = { api: null, w: 0, h: 0, mood: null }, frame = null, t = 0;
+    me.feed = function () { if (me.api) me.api.update({ rooms: { top: 400, right: 400, bottom: 400, left: host.getBoundingClientRect().left }, prefs: { size: 1.2 }, sessions: [me.mood] }); };
+    me.set = function (state) { var now = Date.now(); me.mood = { id: 'd' + now, state: state, at: state === 'done' ? now + 45000 : now, since: now, project: 'The AI' }; me.feed(); };
+    function seat() {
+      var w = host.offsetWidth, h = host.offsetHeight; if (!w || calm) return;
+      if (Math.abs(w - me.w) < 2 && Math.abs(h - me.h) < 2) return;
+      me.w = w; me.h = h; me.api = null; if (frame) frame.remove();
+      frame = document.createElement('iframe'); frame.className = 'monkey'; frame.title = 'Monkey'; frame.tabIndex = -1; frame.setAttribute('aria-hidden', 'true'); frame.ready = function (api) { me.api = api; me.feed(); };
+      frame.style.cssText = 'left:' + -M.l + 'px;top:' + -M.t + 'px;width:' + (w + M.l + M.r) + 'px;height:' + (h + M.t + M.b) + 'px';
+      frame.srcdoc = MONKEY.replace(/__W__/g, w).replace(/__H__/g, h); host.appendChild(frame);
+    }
+    new ResizeObserver(function () { clearTimeout(t); t = setTimeout(seat, 120); }).observe(host);
+    me.set('working'); return me;
+  }
+  window.deskMonkey = function (api, frame) { frame.ready(api); };
+  monkeyOn($('laptop'));
+  var helper = monkeyOn($('meter')), SAYS = { working: 'Busy. The monkey goes for a stroll.', waiting: 'It has a question. The monkey waves at you.', done: 'All done. The monkey swings down to say so.' };
+  function setMood(state) { $('mood').textContent = SAYS[state]; Array.prototype.forEach.call($('set').children, function (b) { b.setAttribute('aria-pressed', b.dataset.s === state); }); helper.set(state); }
+  $('set').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setMood(b.dataset.s); });
+  setMood('working');
+
+  /* ---------- KehDo: hold, speak, release. Words in [ ] are what the cleanup removes. ---------- */
+  var LINES = [
+    { name: 'Hinglish', raw: '[um] mummy ko bolo [saat baje nahi nahi] aath baje tak aa jaunga', out: 'Mummy ko bolo 8 baje tak aa jaunga.' },
+    { name: 'Work chat', raw: 'yaar wo API [matlab] har baar timeout de raha hai kya scene hai', out: 'Yaar, wo API har baar timeout de raha hai, kya scene hai?' },
+    { name: 'English', raw: '[uh] can you send the [the] build to [Ravi no wait to] Arjun by five [um] it is the signed one', out: 'Can you send the build to Arjun by 5? It is the signed one.' }
+  ];
+  LINES.forEach(function (l) {
+    var cut = false; l.words = l.raw.split(' ').map(function (w) {
+      if (w[0] === '[') cut = true; var o = { w: w.replace(/[\[\]]/g, ''), cut: cut }; if (w.slice(-1) === ']') cut = false; return o; });
+  });
+  var cur = 0, phase = 'idle', held = false, downAt = 0, n = 0, timer = 0, tap = false;
+  function hint(s) { $('hint').textContent = s; }
+  function ready() {
+    clearTimeout(timer); phase = 'idle'; n = 0; $('note').classList.remove('on');
+    $('text').innerHTML = ''; var p = document.createElement('span'); p.className = 'ask';
+    p.textContent = 'Hold the yellow key and watch a messy sentence come out clean.'; $('text').appendChild(p);
+    hint('Ready');
+  }
+  function press() {
+    if (held) return; held = true; downAt = Date.now(); $('talk').classList.add('down');
+    if (phase === 'listen' || phase === 'clean') return;
+    clearTimeout(timer); phase = 'listen'; n = 0; tap = false; $('text').innerHTML = ''; $('note').classList.add('on'); hint('Listening');
+    say();
+  }
+  function say() {
+    var words = LINES[cur].words;
+    if (n < words.length) {
+      var s = document.createElement('span'); s.className = 'w'; s.textContent = words[n].w + ' '; if (words[n].cut) s.dataset.cut = 1;
+      $('text').appendChild(s); n++;
+      timer = setTimeout(say, calm ? 0 : held || tap ? 190 : 45); return;
+    }
+    if (held) { hint('Now let go'); return; }
+    clean();
+  }
+  function release() {
+    if (!held) return; held = false; $('talk').classList.remove('down');
+    if (phase !== 'listen') return;
+    if (Date.now() - downAt < 250) tap = true;              // a tap plays the whole thing
+    if (n >= LINES[cur].words.length) { clearTimeout(timer); clean(); }
+  }
+  function clean() {
+    phase = 'clean'; $('note').classList.remove('on'); hint('Cleaning up');
+    $('text').querySelectorAll('[data-cut]').forEach(function (s) { s.classList.add('cut'); });
+    timer = setTimeout(function () {
+      phase = 'idle'; $('text').innerHTML = ''; var f = document.createElement('span'); f.className = 'final'; f.textContent = LINES[cur].out;
+      $('text').appendChild(f); $('live').textContent = LINES[cur].out; hint('Pasted. Hold again, or pick another line.');
+    }, calm ? 600 : 1300);
+  }
+  LINES.forEach(function (l, i) {
+    var b = document.createElement('button'); b.textContent = l.name; b.setAttribute('aria-pressed', i === 0);
+    b.onclick = function () { cur = i; Array.prototype.forEach.call($('pick').children, function (x, j) { x.setAttribute('aria-pressed', j === i); }); ready(); };
+    $('pick').appendChild(b);
+  });
+  var k = $('talk');
+  k.addEventListener('pointerdown', function (e) { if (e.button) return; try { k.setPointerCapture(e.pointerId); } catch (_) {} press(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (v) { k.addEventListener(v, release); });
+  k.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function mine(e) { return (e.code === 'AltRight' && k.offsetWidth) || (document.activeElement === k && (e.code === 'Space' || e.code === 'Enter')); }
+  addEventListener('keydown', function (e) { if (mine(e)) { e.preventDefault(); if (!e.repeat) press(); } });
+  addEventListener('keyup', function (e) { if (mine(e)) { e.preventDefault(); release(); } });
+  addEventListener('blur', release);
+  ready();
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+  /* ---------- the test agent ---------- */
+  var st = 'idle', secs = 1800, tick = 0, run = 0, open = false;
+  function line(text, cls) { $('code').append(el('span', cls || '', text + '\n')); }
+  function controls() {
+    $('phase').textContent = { idle: 'Ready to walk', running: 'Slow walk', paused: 'Paused' }[st];
+    $('time').textContent = Math.floor(secs / 60) + ':' + ('0' + secs % 60).slice(-2);
+    var names = { idle: ['Start'], running: ['Pause', 'End Workout'], paused: ['Resume', 'End Workout'] }[st], had = document.activeElement && document.activeElement.parentNode === $('ctl');
+    $('ctl').textContent = '';
+    names.forEach(function (n) { var b = el('button', '', n); b.onclick = function () { if (run) { gen++; idle(); if (n !== 'Start') return; } if (!open) begin('yourWalk'); act(n); }; $('ctl').append(b); });
+    if (had) $('ctl').firstChild.focus({ preventScroll: true });
+  }
+  function begin(name) { $('code').textContent = ''; open = true; line('@Test', 'k'); line('fun ' + name + '() {'); line('  goToHome()'); }
+  function act(n) {
+    clearInterval(tick);
+    st = n === 'End Workout' ? 'idle' : n === 'Pause' ? 'paused' : 'running';
+    if (st === 'idle') secs = 1800;
+    if (st === 'running') tick = setInterval(function () { if (secs > 0) secs--; $('time').textContent = Math.floor(secs / 60) + ':' + ('0' + secs % 60).slice(-2); }, 1000);
+    controls();
+    line(''); line('  onNodeWithContentDescription("' + n + '")\n    .performClick()');
+    Array.prototype.forEach.call($('ctl').children, function (b) { line('  onNodeWithContentDescription("' + b.textContent + '")\n    .assertIsDisplayed()', 'ok'); });
+    if (n === 'End Workout') { line('}'); open = false; }
+  }
+  function idle() { run++; run = 0; clearInterval(tick); st = 'idle'; secs = 1800; open = false; $('finger').classList.remove('show'); $('drive').disabled = false; controls(); $('code').textContent = ''; line('// Nothing written yet.', 'c'); line('// Tap Start on the phone, or run the agent.', 'c'); }
+  var gen = 0;
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, calm ? Math.min(ms, 150) : ms); }); }
+  async function drive() {
+    var me = ++gen; idle(); run = 1; $('drive').disabled = true; $('code').textContent = '';
+    line('// Reading the source for button names', 'c'); await wait(900); if (me !== gen) return;
+    line('// Looking at the screen', 'c'); await wait(900); if (me !== gen) return;
+    begin('startingWorkout_showsPauseAndEnd');
+    var plan = ['Start', 'End Workout'];
+    for (var i = 0; i < plan.length; i++) {
+      var b = Array.prototype.find.call($('ctl').children, function (x) { return x.textContent === plan[i]; });
+      var r = b.getBoundingClientRect(), p = $('phone').getBoundingClientRect(), f = $('finger');
+      f.classList.add('show'); f.style.left = r.left - p.left + r.width / 2 + 'px'; f.style.top = r.top - p.top + r.height / 2 + 'px';
+      await wait(800); if (me !== gen) return; f.classList.add('tap'); await wait(180); if (me !== gen) return; f.classList.remove('tap');
+      act(plan[i]); await wait(1300); if (me !== gen) return;
+    }
+    $('finger').classList.remove('show'); line(''); line('// Test written. From here it runs without AI.', 'c'); run = 0; $('drive').disabled = false;
+  }
+  $('drive').onclick = drive; $('wipe').onclick = function () { gen++; idle(); };
+  idle();
+  function firstLook() { if (!calm && !open && !run && st === 'idle') drive(); }
+
+  /* ---------- flick the pen ---------- */
+  var cv = $('book'), g = cv.getContext('2d'), PW = 640, PH = 560, PAGE = { l: 62, t: 34, r: 578, b: 526 };
+  var pieces, flicks, pull = null, drag = false, moving = false, last = 0, ended;
+  function piece(kind, x, y, a) { return { kind: kind, x: x, y: y, a: a, vx: 0, vy: 0, w: 0, r: kind === 'pen' ? 25 : 27, out: 0 }; }
+  function deal() { pieces = [piece('pen', 320, 428, 0.12), piece('eraser', 238, 176, -0.3), piece('sharpener', 412, 222, 0.4)]; flicks = 3; pull = null; ended = false; tell(); draw(); }
+  function left() { return pieces.filter(function (p) { return p.kind !== 'pen' && !p.out; }).length; }
+  function tell() {
+    var n = left(), s;
+    if (!n) { s = 'Clean sweep in ' + (3 - flicks) + (flicks === 2 ? ' flick.' : ' flicks.') + ' Last bench is proud.'; ended = true; }
+    else if (!flicks) { s = 'Out of flicks. ' + (n === 1 ? 'So close.' : 'The teacher is laughing.'); ended = true; }
+    else s = flicks + (flicks === 1 ? ' flick left' : ' flicks left');
+    $('score').textContent = s;
+  }
+  function rr(x, y, w, h, r, fill) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); }
+  function draw() {
+    var d = Math.min(2, devicePixelRatio || 1), k = cv.clientWidth / PW; if (!k) return;
+    var w = Math.round(cv.clientWidth * d), h = Math.round(PH * k * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    g.setTransform(k * d, 0, 0, k * d, 0, 0); g.clearRect(0, 0, PW, PH);
+    g.save(); g.shadowColor = 'rgba(20,50,70,.35)'; g.shadowBlur = 18 * k * d; g.shadowOffsetY = 8 * k * d; rr(PAGE.l - 8, PAGE.t - 8, PAGE.r - PAGE.l + 16, PAGE.b - PAGE.t + 18, 6, '#8E2F2B'); g.restore();
+    rr(PAGE.l, PAGE.t, PAGE.r - PAGE.l, PAGE.b - PAGE.t, 3, '#FBFCF6');
+    g.strokeStyle = '#BCD3E4'; g.lineWidth = 1; for (var y = PAGE.t + 62; y < PAGE.b - 8; y += 30) { g.beginPath(); g.moveTo(PAGE.l, y); g.lineTo(PAGE.r, y); g.stroke(); }
+    g.strokeStyle = '#E29A97'; g.beginPath(); g.moveTo(PAGE.l + 46, PAGE.t); g.lineTo(PAGE.l + 46, PAGE.b); g.stroke();
+    g.fillStyle = '#34466B'; g.font = '700 25px Anek, sans-serif'; g.fillText('Exercise 6.2, fractions', PAGE.l + 62, PAGE.t + 44);
+    g.font = '500 20px Anek, sans-serif'; ['1.  Simplify 3/4 + 5/8', '2.  A train covers 240 km in 4 hours. Find its speed.', '3.  Ravi has Rs 50. He buys 3 pens at Rs 12 each.'].forEach(function (t, i) { g.fillText(t, PAGE.l + 62, PAGE.t + 296 + i * 30); });
+    if (pull) {
+      var p = pieces[0], n = Math.hypot(pull.x, pull.y), ux = -pull.x / n, uy = -pull.y / n;
+      g.strokeStyle = '#C92A24'; g.lineWidth = 4; g.lineCap = 'round'; g.setLineDash([2, 12]); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + ux * n * 1.9, p.y + uy * n * 1.9); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = 'rgba(20,33,61,.4)'; g.lineWidth = 3; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + pull.x, p.y + pull.y); g.stroke();
+    }
+    pieces.forEach(function (p) {
+      if (p.out >= 1) return; g.save(); g.translate(p.x, p.y); g.rotate(p.a); var s = 1 - p.out * 0.75; g.scale(s, s); g.globalAlpha = 1 - p.out;
+      g.shadowColor = 'rgba(20,50,70,.4)'; g.shadowBlur = 5 * d; g.shadowOffsetX = 3 * d; g.shadowOffsetY = 4 * d;
+      if (p.kind === 'pen') { rr(-9, -56, 18, 96, 6, '#1F4FC4'); g.shadowColor = 'transparent'; rr(-9, -56, 18, 26, 6, '#173C98'); rr(4, -50, 4, 36, 2, '#DCE1E4'); g.beginPath(); g.moveTo(-9, 38); g.lineTo(9, 38); g.lineTo(0, 62); g.fillStyle = '#E9DFC4'; g.fill(); g.beginPath(); g.moveTo(-3, 54); g.lineTo(3, 54); g.lineTo(0, 62); g.fillStyle = '#14213D'; g.fill(); }
+      else if (p.kind === 'eraser') { rr(-21, -30, 42, 60, 6, '#FFFFFF'); g.shadowColor = 'transparent'; rr(-21, -8, 42, 38, 3, '#1F4FC4'); rr(-21, 4, 42, 8, 0, '#C92A24'); }
+      else { rr(-22, -27, 44, 54, 5, '#C92A24'); g.shadowColor = 'transparent'; rr(-14, -18, 28, 36, 3, '#DCE1E4'); g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fillStyle = '#5A6675'; g.fill(); }
+      g.restore();
+    });
+  }
+  function sim(dt) {
+    var alive = pieces.filter(function (p) { return !p.out; });
+    alive.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt; var v = Math.hypot(p.vx, p.vy), nv = Math.max(0, v * Math.exp(-1.5 * dt) - 70 * dt), q = v ? nv / v : 0; p.vx *= q; p.vy *= q; p.w *= Math.exp(-2.2 * dt); if (!nv) p.w = 0; });
+    for (var i = 0; i < alive.length; i++) for (var j = i + 1; j < alive.length; j++) {
+      var a = alive[i], b = alive[j], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy) || 1, over = a.r + b.r - dd; if (over <= 0) continue;
+      dx /= dd; dy /= dd; a.x -= dx * over / 2; a.y -= dy * over / 2; b.x += dx * over / 2; b.y += dy * over / 2;
+      var rel = (a.vx - b.vx) * dx + (a.vy - b.vy) * dy; if (rel <= 0) continue; var im = rel * 0.92;
+      a.vx -= im * dx; a.vy -= im * dy; b.vx += im * dx; b.vy += im * dy; a.w -= rel / 90; b.w += rel / 70;
+    }
+    pieces.forEach(function (p) { if (p.out) p.out = Math.min(1, p.out + dt * 3.2); else if (p.x < PAGE.l || p.x > PAGE.r || p.y < PAGE.t || p.y > PAGE.b) p.out = 0.01; });
+    return pieces.some(function (p) { return p.out ? p.out < 1 : p.vx || p.vy; });
+  }
+  function settle() { moving = false; tell(); if (!ended && pieces[0].out) { pieces[0] = piece('pen', 320, 428, 0.12); for (var i = 1; i < 3; i++) if (!pieces[i].out && Math.hypot(pieces[i].x - 320, pieces[i].y - 428) < 60) pieces[0].x = pieces[i].x > 320 ? pieces[i].x - 62 : pieces[i].x + 62; } draw(); }
+  function loop(now) { var left = Math.min(0.04, (now - last) / 1000), go = true; last = now; while (left > 0) { go = sim(1 / 240); left -= 1 / 240; } draw(); if (go) requestAnimationFrame(loop); else settle(); }
+  function shoot() {
+    var n = pull ? Math.hypot(pull.x, pull.y) : 0, p = pieces[0]; if (n < 12) { pull = null; draw(); return; }
+    p.vx = -pull.x * 9; p.vy = -pull.y * 9; p.w = pull.x / 40; pull = null; flicks--; moving = true; last = performance.now(); requestAnimationFrame(loop);
+  }
+  function at(e) { var r = cv.getBoundingClientRect(), k = PW / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; }
+  function onPen(e) { var m = at(e), p = pieces[0]; return !moving && !ended && Math.hypot(m.x - p.x, m.y - p.y) < 62; }
+  cv.addEventListener('touchstart', function (e) { if (e.touches.length === 1 && onPen(e.touches[0])) e.preventDefault(); }, { passive: false });   // page still scrolls from anywhere else
+  cv.addEventListener('pointerdown', function (e) { if (!onPen(e)) return; drag = true; cv.classList.add('grab'); try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+  cv.addEventListener('pointermove', function (e) { if (!drag) return; var m = at(e), p = pieces[0], x = m.x - p.x, y = m.y - p.y, n = Math.hypot(x, y) || 1, c = Math.min(n, 150) / n; pull = { x: x * c, y: y * c }; draw(); });
+  cv.addEventListener('pointerup', function () { if (drag) { drag = false; cv.classList.remove('grab'); shoot(); } });
+  cv.addEventListener('pointercancel', function () { drag = false; pull = null; cv.classList.remove('grab'); draw(); });
+  cv.addEventListener('keydown', function (e) {
+    var key = e.key, turn = key === 'ArrowLeft' ? -0.06 : key === 'ArrowRight' ? 0.06 : 0, more = key === 'ArrowUp' ? 12 : key === 'ArrowDown' ? -12 : 0;
+    if (!turn && !more && key !== ' ') return; e.preventDefault(); if (moving || ended) return;
+    if (!pull) pull = { x: 0, y: 110 }; if (key === ' ') { shoot(); return; }
+    var a = Math.atan2(pull.y, pull.x) + turn, n = Math.max(30, Math.min(150, Math.hypot(pull.x, pull.y) + more)); pull = { x: Math.cos(a) * n, y: Math.sin(a) * n }; draw();
+  });
+  $('again').onclick = function () { if (moving) return; deal(); if (cv.getBoundingClientRect().top < 54) cv.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }); };
+  new ResizeObserver(draw).observe(cv); deal(); if (document.fonts) document.fonts.load('700 25px Anek').then(draw);
+
+  /* ---------- the post box ---------- */
+  $('box').onclick = function () {
+    var show = $('letter').hidden; $('letter').hidden = !show; $('post').classList.toggle('open', show); $('box').setAttribute('aria-expanded', show);
+    if (show && innerWidth <= 760) setTimeout(function () { $('letter').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); }, calm ? 0 : 950);
+  };
+
+  /* ---------- one project open at a time; /#kehdo opens that one directly ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role=tab]')), seen = false, ran = false;
+  function show(id, focus) {
+    tabs.forEach(function (t) { var on = t.getAttribute('aria-controls') === id; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')).hidden = !on; if (on && focus) t.focus(); });
+    if (id === 'agent') look();
+  }
+  function look() { if (seen && !ran && !$('agent').hidden) { ran = true; firstLook(); } }
+  tabs.forEach(function (t, i) {
+    t.onclick = function () { var id = t.getAttribute('aria-controls'); show(id); history.replaceState(null, '', '#' + id); };
+    t.onkeydown = function (e) { var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length].getAttribute('aria-controls'), true); };
+  });
+  function fromHash(first) { var id = location.hash.slice(1), hit = tabs.some(function (t) { return t.getAttribute('aria-controls') === id; }); if (hit) { show(id); $('work').scrollIntoView(); } else if (first) show('agent'); }
+  addEventListener('hashchange', function () { fromHash(false); });
+  fromHash(true);
+  new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { seen = true; look(); o.disconnect(); } }, { threshold: 0.5 }).observe($('phone'));
+
+  /* menu: mark where you are */
+  var links = document.querySelectorAll('.bar nav a');
+  function here() { var now = ''; links.forEach(function (a) { if ($(a.hash.slice(1)).getBoundingClientRect().top < innerHeight * 0.4) now = a.hash; }); if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) now = '#contact'; links.forEach(function (a) { if (a.hash === now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
+  addEventListener('scroll', here, { passive: true }); here();
+})();
+</script>
+</body>
+</html>
